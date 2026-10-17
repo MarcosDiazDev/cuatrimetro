@@ -2,7 +2,7 @@
 
 Tracker universitario para estudiantes del ITLA, hecho para la carrera de **Tecnólogo en Desarrollo de Software**. Responde en cualquier momento a tres preguntas: **dónde estoy parado, qué me falta y qué me juego**. Cubre las notas por periodo, los promedios, las reglas de la beca, los prerrequisitos, el horario y la proyección de graduación.
 
-> **Estado:** en desarrollo. La versión 1 es de uso personal. Hoy está terminada la base de datos y de cálculo (pensum, escala de notas y guardado local); todavía no hay pantallas.
+> **Estado:** en desarrollo. La versión 1 es de uso personal. Hoy están terminadas la base de datos, el cálculo y el estado central (pensum, escala de notas, guardado local y el expediente en memoria); todavía no hay pantallas.
 
 ## Estado del proyecto
 
@@ -24,7 +24,7 @@ Tracker universitario para estudiantes del ITLA, hecho para la carrera de **Tecn
 - [x] 3. Calidad del código: ESLint, Prettier y Vitest
 - [x] 4. Pensum como datos, con pruebas de validación
 - [x] 5. Guardado local versionado
-- [ ] 6. Estado de la app (el lugar central del expediente)
+- [x] 6. Estado de la app (el lugar central del expediente)
 - [ ] 7. Pantalla del pensum, con la base visual del tema oscuro
 - [ ] 8. Marcar lo cursado, con exportar e importar desde la interfaz
 
@@ -33,6 +33,7 @@ Tracker universitario para estudiantes del ITLA, hecho para la carrera de **Tecn
 | Para qué      | Qué se usa                                                             |
 | ------------- | ---------------------------------------------------------------------- |
 | Interfaz      | React + Vite (JavaScript)                                              |
+| Estado        | Hooks, Context y useReducer                                            |
 | Estilos       | CSS plano con variables (tema oscuro primero, claro después)           |
 | Pruebas       | Vitest                                                                 |
 | Calidad       | ESLint + Prettier                                                      |
@@ -69,7 +70,11 @@ cuatrimetro/
 │  │  ├─ expediente.test.js
 │  │  ├─ almacen.js         lectura y escritura en localStorage
 │  │  └─ almacen.test.js
-│  ├─ state/                (vacía por ahora) estado de la app, tarea 6
+│  ├─ state/                el expediente central de la app
+│  │  ├─ expedienteReducer.js       acciones puras sobre el expediente
+│  │  ├─ expedienteReducer.test.js
+│  │  ├─ expedienteContext.js       contexto de React y hook useExpediente
+│  │  └─ ExpedienteProvider.jsx     carga y guarda el expediente
 │  ├─ ui/                   (vacía por ahora) componentes, páginas y estilos
 │  ├─ App.jsx               componente raíz (todavía el de ejemplo de Vite)
 │  ├─ App.css, index.css    estilos de ejemplo, se reemplazarán por el tema propio
@@ -145,16 +150,35 @@ guardar(datos); // valida antes de escribir
 - `guardar()` valida primero, así que unos datos inválidos nunca pisan los buenos.
 - Recibe el almacén como parámetro, por eso las pruebas usan uno falso en memoria.
 
+### `src/state/`
+
+El expediente central: una sola fuente de verdad para toda la app, sobre `useReducer` y `Context`.
+
+| Archivo                    | Qué hace                                                                                                                              |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `expedienteReducer.js`     | Reducer puro (sin React) con las acciones: marcar, actualizar y quitar materias cursadas; ajustar umbrales y tema; reemplazar el expediente (importar) y reiniciar |
+| `expedienteContext.js`     | El contexto de React y el hook `useExpediente()`                                                                                      |
+| `ExpedienteProvider.jsx`   | Carga el expediente del almacén al arrancar y lo guarda cada vez que cambia                                                           |
+
+```jsx
+import { useExpediente } from './state/expedienteContext.js';
+
+const { datos, dispatch, errorCarga } = useExpediente();
+```
+
+El `ExpedienteProvider` envuelve a la app en `main.jsx`. Carga una vez con `cargar()` (deja en `errorCarga` el motivo si lo guardado estaba dañado) y, desde el primer cambio, guarda con `guardar()` en cada actualización del expediente.
+
 ## Pruebas
 
-`npm test` ejecuta **29 pruebas**:
+`npm test` ejecuta **39 pruebas**:
 
-| Archivo              | Pruebas | Qué comprueba                                                                                                                                                                                             |
-| -------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `escala.test.js`     | 6       | Letras en los bordes confirmados (90, 81, 79, 70, 69) y rechazo de notas fuera de rango                                                                                                                   |
-| `pensum.test.js`     | 9       | 48 materias con códigos únicos, 150 créditos y los créditos de cada cuatrimestre (24, 23, 24, 19, 24, 18 y 18); prerrequisitos y correquisitos válidos; materias de 0 créditos; electivas; Proyecto Final |
-| `expediente.test.js` | 9       | Expediente vacío, ida y vuelta del JSON, rechazo de JSON inválido o sin versión o de versión futura, y migraciones                                                                                        |
-| `almacen.test.js`    | 5       | Cargar vacío, datos dañados con respaldo, fallo del almacenamiento, ida y vuelta y rechazo de datos inválidos                                                                                             |
+| Archivo                     | Pruebas | Qué comprueba                                                                                                                                                                                             |
+| --------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `escala.test.js`            | 6       | Letras en los bordes confirmados (90, 81, 79, 70, 69) y rechazo de notas fuera de rango                                                                                                                   |
+| `pensum.test.js`            | 9       | 48 materias con códigos únicos, 150 créditos y los créditos de cada cuatrimestre (24, 23, 24, 19, 24, 18 y 18); prerrequisitos y correquisitos válidos; materias de 0 créditos; electivas; Proyecto Final |
+| `expediente.test.js`        | 9       | Expediente vacío, ida y vuelta del JSON, rechazo de JSON inválido o sin versión o de versión futura, y migraciones                                                                                        |
+| `almacen.test.js`           | 5       | Cargar vacío, datos dañados con respaldo, fallo del almacenamiento, ida y vuelta y rechazo de datos inválidos                                                                                             |
+| `expedienteReducer.test.js` | 10      | Marcar, actualizar y quitar materias; umbrales y tema; reemplazar y reiniciar; inmutabilidad del estado anterior                                                                                          |
 
 ## Reglas de negocio (valores por defecto, editables)
 
