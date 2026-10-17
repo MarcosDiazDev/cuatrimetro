@@ -6,9 +6,9 @@ const porCodigo = new Map(materias.map((m) => [m.codigo, m]));
 const sumaCreditos = (lista) => lista.reduce((total, m) => total + m.creditos, 0);
 
 describe('pensum.json', () => {
-  it('tiene 47 materias con códigos únicos', () => {
-    expect(materias).toHaveLength(47);
-    expect(porCodigo.size).toBe(47);
+  it('tiene 48 materias con códigos únicos', () => {
+    expect(materias).toHaveLength(48);
+    expect(porCodigo.size).toBe(48);
   });
 
   it('suma 150 créditos, igual que el total declarado', () => {
@@ -51,16 +51,23 @@ describe('pensum.json', () => {
     }
   });
 
-  it('las materias de 0 créditos son inglés (niveles 1 a 4) y Educación Física', () => {
+  it('las materias de 0 créditos son inglés (niveles 1 a 4), Educación Física y Educación Constitucional', () => {
     const sinCreditos = materias.filter((m) => m.creditos === 0).map((m) => m.codigo);
-    expect(sinCreditos.sort()).toEqual(['DEP-101', 'ING-001', 'ING-002', 'ING-003', 'ING-004']);
+    expect(sinCreditos.sort()).toEqual([
+      'CBG-010',
+      'DEP-101',
+      'ING-001',
+      'ING-002',
+      'ING-003',
+      'ING-004',
+    ]);
   });
 
-  it('hay dos electivas de 3 créditos, en los cuatrimestres 5 y 6', () => {
+  it('hay dos electivas de 3 créditos, TDS-015 y TDS-016, en los cuatrimestres 5 y 6', () => {
     const electivas = materias.filter((m) => m.tipo === 'electiva');
-    expect(electivas.map((m) => [m.cuatrimestre, m.creditos])).toEqual([
-      [5, 3],
-      [6, 3],
+    expect(electivas.map((m) => [m.codigo, m.cuatrimestre, m.creditos])).toEqual([
+      ['TDS-015', 5, 3],
+      ['TDS-016', 6, 3],
     ]);
   });
 
