@@ -90,11 +90,11 @@ cuatrimetro/
 
 El plan de estudio del Tecnólogo en Desarrollo de Software (aprobado el 12 de diciembre de 2019, resolución 34-2019), transcrito del PDF oficial.
 
-- **47 materias**, 150 créditos y 7 cuatrimestres. Las horas de pasantía (400) están en el encabezado.
+- **48 materias**, 150 créditos y 7 cuatrimestres. Las horas de pasantía (400) están en el encabezado.
 - Cada materia tiene: `codigo`, `nombre`, `creditos`, `cuatrimestre` (el del pensum), `prerrequisitos`, `correquisitos` y `tipo` (`normal`, `laboratorio` o `electiva`).
-- Las materias de 0 créditos son los niveles de inglés 1 a 4 y Educación Física: cuentan para aprobar y como prerrequisito, pero no pesan en el GPA.
-- Las dos electivas son marcadores (`ELECTIVA-1` y `ELECTIVA-2`), que se rellenarán con la materia elegida.
-- El campo `version` permite versionar el pensum si el ITLA lo actualiza.
+- Las materias de 0 créditos son los niveles de inglés 1 a 4, Educación Física y Educación Constitucional (`CBG-010`): cuentan para aprobar y como prerrequisito, pero no pesan en el GPA.
+- Las dos electivas tienen código propio (`TDS-015` Electiva 1 y `TDS-016` Electiva 2) y se rellenarán con la materia elegida.
+- El campo `version` permite versionar el pensum si el ITLA lo actualiza; hoy va en la versión 2.
 
 ### `src/domain/escala.js`
 
@@ -152,7 +152,7 @@ guardar(datos); // valida antes de escribir
 | Archivo              | Pruebas | Qué comprueba                                                                                                                                                                                             |
 | -------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `escala.test.js`     | 6       | Letras en los bordes confirmados (90, 81, 79, 70, 69) y rechazo de notas fuera de rango                                                                                                                   |
-| `pensum.test.js`     | 9       | 47 materias con códigos únicos, 150 créditos y los créditos de cada cuatrimestre (24, 23, 24, 19, 24, 18 y 18); prerrequisitos y correquisitos válidos; materias de 0 créditos; electivas; Proyecto Final |
+| `pensum.test.js`     | 9       | 48 materias con códigos únicos, 150 créditos y los créditos de cada cuatrimestre (24, 23, 24, 19, 24, 18 y 18); prerrequisitos y correquisitos válidos; materias de 0 créditos; electivas; Proyecto Final |
 | `expediente.test.js` | 9       | Expediente vacío, ida y vuelta del JSON, rechazo de JSON inválido o sin versión o de versión futura, y migraciones                                                                                        |
 | `almacen.test.js`    | 5       | Cargar vacío, datos dañados con respaldo, fallo del almacenamiento, ida y vuelta y rechazo de datos inválidos                                                                                             |
 
