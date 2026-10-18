@@ -4,9 +4,16 @@ import estilos from './Cuatrimestre.module.css';
 /**
  * Columna de un cuatrimestre: su cabecera con el total de créditos y la lista
  * de materias.
- * @param {{ numero: number, creditos: number, materias: object[], indice: Map<string, object>, cursadasPorCodigo: Map<string, object> }} props
+ * @param {{ numero: number, creditos: number, materias: object[], indice: Map<string, object>, cursadasPorCodigo: Map<string, object>, onAbrirMateria: (materia: object) => void }} props
  */
-export function Cuatrimestre({ numero, creditos, materias, indice, cursadasPorCodigo }) {
+export function Cuatrimestre({
+  numero,
+  creditos,
+  materias,
+  indice,
+  cursadasPorCodigo,
+  onAbrirMateria,
+}) {
   return (
     <section className={estilos.columna} aria-label={`Cuatrimestre ${numero}`}>
       <header className={estilos.cabecera}>
@@ -20,6 +27,7 @@ export function Cuatrimestre({ numero, creditos, materias, indice, cursadasPorCo
               materia={materia}
               cursada={cursadasPorCodigo.get(materia.codigo) ?? null}
               indice={indice}
+              onAbrir={onAbrirMateria}
             />
           </li>
         ))}

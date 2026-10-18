@@ -1,13 +1,28 @@
+import { etiquetaCuatrimestre } from '../../domain/cursada.js';
+import { escalaLetra } from '../../domain/escala.js';
 import { estadoDeCursada } from '../../domain/pensum.js';
 import estilos from './TarjetaMateria.module.css';
 
+/** Letra de una nota, o null si la nota guardada no es válida (por ejemplo, de un archivo importado). */
+function letraDeNota(nota) {
+  try {
+    return escalaLetra(nota).letra;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Tarjeta de una materia del pensum: código, créditos, estado, nombre y
- * prerrequisitos.
- * @param {{ materia: object, cursada: object | null, indice: Map<string, object> }} props
+ * Tarjeta de una materia del pensum: código, créditos, estado, nombre,
+ * prerrequisitos y, si ya se cursó, su nota y su cuatrimestre. Al pulsarla
+ * se abre el panel para marcarla.
+ * @param {{ materia: object, cursada: object | null, indice: Map<string, object>, onAbrir: (materia: object) => void }} props
  */
-export function TarjetaMateria({ materia, cursada, indice }) {
+export function TarjetaMateria({ materia, cursada, indice, onAbrir }) {
   const estado = estadoDeCursada(cursada);
+  const tieneNota = cursada?.notaFinal != null;
+  const letra = tieneNota ? letraDeNota(cursada.notaFinal) : null;
+  const cuando = etiquetaCuatrimestre(cursada?.cuatrimestreCursado);
 
   return (
     <article className={estilos.tarjeta} data-estado={estado.tipo}>
@@ -17,7 +32,11 @@ export function TarjetaMateria({ materia, cursada, indice }) {
         <span className={estilos.estado}>{estado.etiqueta}</span>
       </div>
 
-      <h3 className={estilos.nombre}>{materia.nombre}</h3>
+      <h3 className={estilos.nombre}>
+        <button type="button" className={estilos.accion} onClick={() => onAbrir(materia)}>
+          {materia.nombre}
+        </button>
+      </h3>
 
       {materia.prerrequisitos.length > 0 && (
         <p className={estilos.prerrequisitos}>
@@ -30,7 +49,13 @@ export function TarjetaMateria({ materia, cursada, indice }) {
         </p>
       )}
 
-      {cursada?.notaFinal != null && <p className={estilos.nota}>Nota: {cursada.notaFinal}</p>}
+      {(tieneNota || cuando) && (
+        <p className={estilos.nota}>
+          {tieneNota && `Nota: ${cursada.notaFinal}${letra ? ` · ${letra}` : ''}`}
+          {tieneNota && cuando && ' · '}
+          {cuando}
+        </p>
+      )}
     </article>
   );
 }
