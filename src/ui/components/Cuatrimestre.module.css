@@ -1,0 +1,37 @@
+.columna {
+  display: flex;
+  flex-direction: column;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  overflow: hidden;
+}
+
+.cabecera {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 16px;
+  background: var(--superficie-alta);
+  border-bottom: 1px solid var(--borde);
+}
+
+.titulo {
+  font-size: 15px;
+}
+
+.creditos {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 12px;
+  list-style: none;
+}
