@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import { cargar, guardar } from '../storage/almacen.js';
 import { ExpedienteContext } from './expedienteContext.js';
 import { expedienteReducer } from './expedienteReducer.js';
@@ -12,15 +12,12 @@ import { expedienteReducer } from './expedienteReducer.js';
 export function ExpedienteProvider({ children, almacen }) {
   const [carga] = useState(() => cargar(almacen));
   const [datos, dispatch] = useReducer(expedienteReducer, carga.datos);
-  const esPrimeraVez = useRef(true);
 
   useEffect(() => {
-    if (esPrimeraVez.current) {
-      esPrimeraVez.current = false;
-      return;
-    }
+    // Mientras `datos` sea el mismo objeto que se cargó, no hay nada nuevo que guardar.
+    if (datos === carga.datos) return;
     guardar(datos, almacen);
-  }, [datos, almacen]);
+  }, [datos, carga, almacen]);
 
   return (
     <ExpedienteContext.Provider value={{ datos, dispatch, errorCarga: carga.error }}>
