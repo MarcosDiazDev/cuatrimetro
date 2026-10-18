@@ -1,0 +1,35 @@
+/**
+ * Variables del tema oscuro tipo «cockpit». El morado profundo es la marca y
+ * el cian el acento; el semáforo (verde, cian, naranja, rojo) se reserva solo
+ * para el estado de las materias.
+ */
+:root {
+  color-scheme: dark;
+
+  --fondo: #0b0b12;
+  --superficie: #14141f;
+  --superficie-alta: #1b1b2b;
+  --borde: #23233a;
+  --borde-fuerte: #33334d;
+
+  --texto: #e5e7eb;
+  --texto-suave: #98a0b3;
+
+  --marca: #6d28d9;
+  --marca-clara: #8b5cf6;
+  --acento: #22d3ee;
+
+  --aprobada: #22c55e;
+  --en-curso: #22d3ee;
+  --reprobada: #ef4444;
+  --retirada: #f97316;
+  --pendiente: #64748b;
+  --cursada: #8b5cf6;
+
+  --radio: 14px;
+  --radio-chico: 10px;
+  --sombra: 0 18px 40px -24px rgba(0, 0, 0, 0.8);
+
+  --fuente: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+}

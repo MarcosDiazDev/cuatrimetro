@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import pensum from '../data/pensum.json';
+import {
+  estadoDeMateria,
+  indicePorCodigo,
+  pensumPorCuatrimestre,
+  resumenCreditos,
+} from './pensum.js';
 
 const { materias } = pensum;
 const porCodigo = new Map(materias.map((m) => [m.codigo, m]));
@@ -73,5 +79,58 @@ describe('pensum.json', () => {
 
   it('el Proyecto Final exige Programación Paralela e Introducción a la ingeniería de software', () => {
     expect(porCodigo.get('TDS-601').prerrequisitos).toEqual(['TDS-009', 'TDS-303']);
+  });
+});
+
+describe('pensum (helpers)', () => {
+  it('agrupa las materias en los 7 cuatrimestres, en orden y con sus créditos', () => {
+    const grupos = pensumPorCuatrimestre(materias);
+    expect(grupos.map((g) => g.cuatrimestre)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(grupos.map((g) => g.creditos)).toEqual([24, 23, 24, 19, 24, 18, 18]);
+    expect(grupos[0].materias).toHaveLength(9);
+    expect(grupos[6].materias).toHaveLength(5);
+  });
+
+  it('indexa las 48 materias por código', () => {
+    const indice = indicePorCodigo(materias);
+    expect(indice.size).toBe(48);
+    expect(indice.get('TDS-601').nombre).toBe('Proyecto Final TDS');
+  });
+
+  it('marca como pendiente la materia que no está en el expediente', () => {
+    expect(estadoDeMateria('TDS-002', [])).toEqual({ tipo: 'pendiente', etiqueta: 'Pendiente' });
+  });
+
+  it('traduce el estado de la cursada, y sin estado queda como cursada', () => {
+    expect(estadoDeMateria('TDS-002', [{ codigo: 'TDS-002', estado: 'aprobada' }])).toEqual({
+      tipo: 'aprobada',
+      etiqueta: 'Aprobada',
+    });
+    expect(estadoDeMateria('TDS-002', [{ codigo: 'TDS-002', estado: 'en curso' }])).toEqual({
+      tipo: 'en-curso',
+      etiqueta: 'En curso',
+    });
+    expect(estadoDeMateria('TDS-002', [{ codigo: 'TDS-002' }])).toEqual({
+      tipo: 'cursada',
+      etiqueta: 'Cursada',
+    });
+  });
+
+  it('resume créditos aprobados, en curso y avance sin excederse del total', () => {
+    expect(resumenCreditos([], materias)).toEqual({
+      aprobados: 0,
+      enCurso: 0,
+      total: 150,
+      porcentaje: 0,
+    });
+    const resumen = resumenCreditos(
+      [
+        { codigo: 'MAT-001', estado: 'aprobada' },
+        { codigo: 'TDS-002', estado: 'en curso' },
+        { codigo: 'NO-EXISTE', estado: 'aprobada' },
+      ],
+      materias,
+    );
+    expect(resumen).toEqual({ aprobados: 5, enCurso: 4, total: 150, porcentaje: 3 });
   });
 });
