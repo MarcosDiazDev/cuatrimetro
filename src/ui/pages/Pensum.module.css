@@ -1,0 +1,22 @@
+.pagina {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+
+.tablero {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(272px, 1fr);
+  gap: 16px;
+  align-items: start;
+  flex: 1;
+  padding: 20px;
+  overflow-x: auto;
+}
+
+@media (min-width: 1500px) {
+  .tablero {
+    grid-auto-columns: 1fr;
+  }
+}
