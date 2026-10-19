@@ -9,6 +9,18 @@ import {
   validarCursada,
 } from '../../domain/cursada.js';
 import { escalaLetra } from '../../domain/escala.js';
+import {
+  PERIODOS,
+  TIPOS_EVALUACION,
+  construirEvaluacion,
+  construirPlantilla,
+  evaluacionesPorPeriodo,
+  formularioEvaluacionInicial,
+  plantillaCompleta,
+  resumenMateria,
+  validarEvaluacion,
+  validarPlantilla,
+} from '../../domain/notas.js';
 import estilos from './PanelMateria.module.css';
 
 /** Cuatrimestres que se pueden elegir al marcar una materia. */
@@ -21,6 +33,20 @@ const DIFICULTADES = [
   { valor: 4, etiqueta: '4 · Difícil' },
   { valor: 5, etiqueta: '5 · Muy difícil' },
 ];
+
+const CAMPOS_PLANTILLA = [
+  { campo: 'parciales', etiqueta: 'Parciales' },
+  { campo: 'final', etiqueta: 'Final' },
+  { campo: 'otros', etiqueta: 'Otros' },
+];
+
+/** Identificador único para una evaluación nueva. */
+function nuevoId() {
+  return (
+    globalThis.crypto?.randomUUID?.() ??
+    `ev-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+  );
+}
 
 /** Letra y puntos de una nota escrita en el formulario, o null si todavía no vale. */
 function vistaPreviaDeNota(texto) {
@@ -49,21 +75,42 @@ function Campo({ id, etiqueta, ayuda, error, children }) {
 
 /**
  * Ventana para marcar una materia del pensum como aprobada, en curso,
- * reprobada o retirada, con su nota, su cuatrimestre y su dificultad.
+ * reprobada o retirada, con su nota, su cuatrimestre y su dificultad. Si la
+ * materia ya está registrada, aquí mismo se apuntan sus evaluaciones por
+ * periodo y se edita su plantilla de puntuación.
  * @param {{
  *   materia: object,
  *   cursada: object | null,
  *   umbralAprobar: number,
  *   onGuardar: (cursada: object) => void,
  *   onQuitar: () => void,
+ *   onAgregarEvaluacion: (evaluacion: object) => void,
+ *   onQuitarEvaluacion: (evaluacionId: string) => void,
+ *   onCambiarPlantilla: (plantilla: object) => void,
  *   onCerrar: () => void,
  * }} props
  */
-export function PanelMateria({ materia, cursada, umbralAprobar, onGuardar, onQuitar, onCerrar }) {
+export function PanelMateria({
+  materia,
+  cursada,
+  umbralAprobar,
+  onGuardar,
+  onQuitar,
+  onAgregarEvaluacion,
+  onQuitarEvaluacion,
+  onCambiarPlantilla,
+  onCerrar,
+}) {
   const dialogo = useRef(null);
   const base = useId();
   const [formulario, setFormulario] = useState(() => formularioInicial(cursada));
   const [intentado, setIntentado] = useState(false);
+
+  const [periodo, setPeriodo] = useState(1);
+  const [formEvaluacion, setFormEvaluacion] = useState(formularioEvaluacionInicial);
+  const [intentadoEvaluacion, setIntentadoEvaluacion] = useState(false);
+  const [formPlantilla, setFormPlantilla] = useState(() => plantillaCompleta(cursada?.plantilla));
+  const [intentadoPlantilla, setIntentadoPlantilla] = useState(false);
 
   useEffect(() => {
     const elemento = dialogo.current;
@@ -75,15 +122,49 @@ export function PanelMateria({ materia, cursada, umbralAprobar, onGuardar, onQui
   const vistaPrevia = llevaNota ? vistaPreviaDeNota(formulario.notaFinal) : null;
   const mostrarError = (campo) => (intentado ? errores[campo] : undefined);
 
+  const evaluaciones = cursada?.evaluaciones ?? [];
+  const resumen = resumenMateria(cursada?.plantilla ?? null, evaluaciones);
+  const delPeriodo = evaluacionesPorPeriodo(evaluaciones, periodo);
+
+  const validacionEvaluacion = validarEvaluacion(formEvaluacion);
+  const validacionPlantilla = validarPlantilla(formPlantilla);
+  const mostrarErrorEvaluacion = (campo) =>
+    intentadoEvaluacion ? validacionEvaluacion.errores[campo] : undefined;
+  const mostrarErrorPlantilla = (campo) =>
+    intentadoPlantilla ? validacionPlantilla.errores[campo] : undefined;
+
   const cambiar = (campo) => (evento) => {
     const { value } = evento.target;
     setFormulario((actual) => ({ ...actual, [campo]: value }));
+  };
+
+  const cambiarEvaluacion = (campo) => (evento) => {
+    const { value } = evento.target;
+    setFormEvaluacion((actual) => ({ ...actual, [campo]: value }));
+  };
+
+  const cambiarPlantilla = (campo) => (evento) => {
+    const { value } = evento.target;
+    setFormPlantilla((actual) => ({ ...actual, [campo]: value }));
   };
 
   const enviar = (evento) => {
     evento.preventDefault();
     setIntentado(true);
     if (valida) onGuardar(construirCursada(materia.codigo, formulario));
+  };
+
+  const agregarEvaluacion = () => {
+    setIntentadoEvaluacion(true);
+    if (!validacionEvaluacion.valida) return;
+    onAgregarEvaluacion(construirEvaluacion(periodo, formEvaluacion, nuevoId()));
+    setFormEvaluacion(formularioEvaluacionInicial());
+    setIntentadoEvaluacion(false);
+  };
+
+  const guardarPlantilla = () => {
+    setIntentadoPlantilla(true);
+    if (validacionPlantilla.valida) onCambiarPlantilla(construirPlantilla(formPlantilla));
   };
 
   const quitar = () => {
@@ -191,6 +272,163 @@ export function PanelMateria({ materia, cursada, umbralAprobar, onGuardar, onQui
             ))}
           </select>
         </Campo>
+
+        {cursada && (
+          <section className={estilos.notas} aria-labelledby={`${base}-notas-titulo`}>
+            <h3 id={`${base}-notas-titulo`} className={estilos.tituloNotas}>
+              Notas por periodo
+            </h3>
+            <p className={estilos.resumenNotas}>
+              Asegurados {resumen.asegurados} de 100 · quedan {resumen.restantes} · techo{' '}
+              {resumen.techo}
+            </p>
+
+            <div role="group" aria-label="Periodo" className={estilos.periodos}>
+              {PERIODOS.map((numero) => (
+                <button
+                  key={numero}
+                  type="button"
+                  className={estilos.periodo}
+                  aria-pressed={numero === periodo}
+                  onClick={() => setPeriodo(numero)}
+                >
+                  Periodo {numero}
+                </button>
+              ))}
+            </div>
+
+            {delPeriodo.length === 0 ? (
+              <p className={estilos.vacio}>Sin evaluaciones en este periodo.</p>
+            ) : (
+              <ul className={estilos.lista}>
+                {delPeriodo.map((evaluacion) => (
+                  <li key={evaluacion.id} className={estilos.evaluacion}>
+                    <span className={estilos.nombreEvaluacion}>{evaluacion.nombre}</span>
+                    <span className={estilos.puntosEvaluacion}>
+                      {evaluacion.obtenidos} / {evaluacion.posibles}
+                    </span>
+                    <button
+                      type="button"
+                      className={estilos.quitarEvaluacion}
+                      aria-label={`Quitar ${evaluacion.nombre}`}
+                      onClick={() => onQuitarEvaluacion(evaluacion.id)}
+                    >
+                      Quitar
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <div className={estilos.camposEvaluacion}>
+              <Campo id={`${base}-tipo`} etiqueta="Tipo" error={mostrarErrorEvaluacion('tipo')}>
+                <select
+                  id={`${base}-tipo`}
+                  value={formEvaluacion.tipo}
+                  onChange={cambiarEvaluacion('tipo')}
+                  aria-invalid={Boolean(mostrarErrorEvaluacion('tipo'))}
+                >
+                  <option value="">Elige…</option>
+                  {TIPOS_EVALUACION.map(({ valor, etiqueta }) => (
+                    <option key={valor} value={valor}>
+                      {etiqueta}
+                    </option>
+                  ))}
+                </select>
+              </Campo>
+              <Campo
+                id={`${base}-nombre-evaluacion`}
+                etiqueta="Nombre"
+                error={mostrarErrorEvaluacion('nombre')}
+              >
+                <input
+                  id={`${base}-nombre-evaluacion`}
+                  type="text"
+                  value={formEvaluacion.nombre}
+                  onChange={cambiarEvaluacion('nombre')}
+                  aria-invalid={Boolean(mostrarErrorEvaluacion('nombre'))}
+                />
+              </Campo>
+              <Campo
+                id={`${base}-posibles`}
+                etiqueta="Puntos posibles"
+                error={mostrarErrorEvaluacion('posibles')}
+              >
+                <input
+                  id={`${base}-posibles`}
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="any"
+                  value={formEvaluacion.posibles}
+                  onChange={cambiarEvaluacion('posibles')}
+                  aria-invalid={Boolean(mostrarErrorEvaluacion('posibles'))}
+                />
+              </Campo>
+              <Campo
+                id={`${base}-obtenidos`}
+                etiqueta="Puntos obtenidos"
+                error={mostrarErrorEvaluacion('obtenidos')}
+              >
+                <input
+                  id={`${base}-obtenidos`}
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="any"
+                  value={formEvaluacion.obtenidos}
+                  onChange={cambiarEvaluacion('obtenidos')}
+                  aria-invalid={Boolean(mostrarErrorEvaluacion('obtenidos'))}
+                />
+              </Campo>
+              <Campo
+                id={`${base}-fecha`}
+                etiqueta="Fecha (opcional)"
+                error={mostrarErrorEvaluacion('fecha')}
+              >
+                <input
+                  id={`${base}-fecha`}
+                  type="date"
+                  value={formEvaluacion.fecha}
+                  onChange={cambiarEvaluacion('fecha')}
+                  aria-invalid={Boolean(mostrarErrorEvaluacion('fecha'))}
+                />
+              </Campo>
+            </div>
+            <button type="button" className={estilos.secundario} onClick={agregarEvaluacion}>
+              Agregar evaluación
+            </button>
+
+            <div className={estilos.plantilla}>
+              <span className={estilos.etiqueta}>Plantilla de puntuación (suma 100)</span>
+              <div className={estilos.camposPlantilla}>
+                {CAMPOS_PLANTILLA.map(({ campo, etiqueta }) => (
+                  <label key={campo} className={estilos.campoPlantilla}>
+                    <span className={estilos.subEtiqueta}>{etiqueta}</span>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min="0"
+                      step="1"
+                      value={formPlantilla[campo]}
+                      onChange={cambiarPlantilla(campo)}
+                      aria-label={etiqueta}
+                      aria-invalid={Boolean(mostrarErrorPlantilla(campo))}
+                    />
+                  </label>
+                ))}
+              </div>
+              {mostrarErrorPlantilla('total') && (
+                <span className={estilos.error} role="alert">
+                  {mostrarErrorPlantilla('total')}
+                </span>
+              )}
+              <button type="button" className={estilos.secundario} onClick={guardarPlantilla}>
+                Guardar plantilla
+              </button>
+            </div>
+          </section>
+        )}
 
         <footer className={estilos.acciones}>
           {cursada && (

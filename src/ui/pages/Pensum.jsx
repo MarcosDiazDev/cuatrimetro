@@ -53,6 +53,18 @@ export function Pensum() {
     setAbierta(null);
   };
 
+  const agregarEvaluacion = (evaluacion) => {
+    dispatch({ tipo: ACCIONES.AGREGAR_EVALUACION, codigo: abierta.codigo, evaluacion });
+  };
+
+  const quitarEvaluacion = (evaluacionId) => {
+    dispatch({ tipo: ACCIONES.QUITAR_EVALUACION, codigo: abierta.codigo, evaluacionId });
+  };
+
+  const cambiarPlantilla = (plantilla) => {
+    dispatch({ tipo: ACCIONES.ACTUALIZAR_PLANTILLA, codigo: abierta.codigo, plantilla });
+  };
+
   const exportar = () => {
     setErrorImportacion(null);
     descargar(textoExportacion(datos));
@@ -110,6 +122,9 @@ export function Pensum() {
           umbralAprobar={datos.configuracion.umbrales.aprobar}
           onGuardar={guardar}
           onQuitar={quitar}
+          onAgregarEvaluacion={agregarEvaluacion}
+          onQuitarEvaluacion={quitarEvaluacion}
+          onCambiarPlantilla={cambiarPlantilla}
           onCerrar={() => setAbierta(null)}
         />
       )}

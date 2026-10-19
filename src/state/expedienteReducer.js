@@ -5,6 +5,9 @@ export const ACCIONES = {
   MARCAR_MATERIA: 'MARCAR_MATERIA',
   ACTUALIZAR_MATERIA: 'ACTUALIZAR_MATERIA',
   QUITAR_MATERIA: 'QUITAR_MATERIA',
+  AGREGAR_EVALUACION: 'AGREGAR_EVALUACION',
+  QUITAR_EVALUACION: 'QUITAR_EVALUACION',
+  ACTUALIZAR_PLANTILLA: 'ACTUALIZAR_PLANTILLA',
   ACTUALIZAR_UMBRALES: 'ACTUALIZAR_UMBRALES',
   ACTUALIZAR_TEMA: 'ACTUALIZAR_TEMA',
   REEMPLAZAR_EXPEDIENTE: 'REEMPLAZAR_EXPEDIENTE',
@@ -54,6 +57,41 @@ export function expedienteReducer(estado, accion) {
       return {
         ...estado,
         materiasCursadas: estado.materiasCursadas.filter((m) => m.codigo !== codigo),
+      };
+    }
+    case ACCIONES.AGREGAR_EVALUACION: {
+      const { codigo, evaluacion } = accion;
+      exigirCodigo(codigo);
+      return {
+        ...estado,
+        materiasCursadas: estado.materiasCursadas.map((m) =>
+          m.codigo === codigo ? { ...m, evaluaciones: [...(m.evaluaciones ?? []), evaluacion] } : m,
+        ),
+      };
+    }
+    case ACCIONES.QUITAR_EVALUACION: {
+      const { codigo, evaluacionId } = accion;
+      exigirCodigo(codigo);
+      return {
+        ...estado,
+        materiasCursadas: estado.materiasCursadas.map((m) =>
+          m.codigo === codigo
+            ? {
+                ...m,
+                evaluaciones: (m.evaluaciones ?? []).filter((e) => e.id !== evaluacionId),
+              }
+            : m,
+        ),
+      };
+    }
+    case ACCIONES.ACTUALIZAR_PLANTILLA: {
+      const { codigo, plantilla } = accion;
+      exigirCodigo(codigo);
+      return {
+        ...estado,
+        materiasCursadas: estado.materiasCursadas.map((m) =>
+          m.codigo === codigo ? { ...m, plantilla } : m,
+        ),
       };
     }
     case ACCIONES.ACTUALIZAR_UMBRALES:

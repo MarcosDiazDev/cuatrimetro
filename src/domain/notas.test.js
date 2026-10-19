@@ -2,6 +2,10 @@ import { describe, it, expect } from 'vitest';
 import {
   PLANTILLA_POR_DEFECTO,
   alcanza,
+  construirEvaluacion,
+  construirPlantilla,
+  evaluacionesPorPeriodo,
+  formularioEvaluacionInicial,
   necesarioPara,
   notaActual,
   plantillaCompleta,
@@ -13,6 +17,8 @@ import {
   resumenMateria,
   semáforo,
   techo,
+  validarEvaluacion,
+  validarPlantilla,
 } from './notas.js';
 
 /** Evaluaciones del criterio de terminado: un parcial de 20 de 30 en el Periodo 1. */
@@ -144,5 +150,93 @@ describe('resumenMateria', () => {
   it('respeta objetivos personalizados', () => {
     const resumen = resumenMateria(null, PARCIAL_20_DE_30, { a: 95 });
     expect(resumen.objetivos.a).toEqual({ objetivo: 95, necesario: null, alcanza: false });
+  });
+});
+
+describe('evaluacionesPorPeriodo', () => {
+  it('deja solo las del periodo pedido', () => {
+    const evaluaciones = [
+      { id: 'e1', periodo: 1, posibles: 30, obtenidos: 20 },
+      { id: 'e2', periodo: 2, posibles: 30, obtenidos: 25 },
+      { id: 'e3', periodo: 1, posibles: 10, obtenidos: 10 },
+    ];
+    expect(evaluacionesPorPeriodo(evaluaciones, 1).map((e) => e.id)).toEqual(['e1', 'e3']);
+    expect(evaluacionesPorPeriodo(evaluaciones, 3)).toEqual([]);
+  });
+});
+
+describe('validarEvaluacion', () => {
+  const completa = {
+    tipo: 'parcial',
+    nombre: 'Parcial 1',
+    posibles: 30,
+    obtenidos: 20,
+    fecha: '2026-09-15',
+  };
+
+  it('acepta una evaluación completa', () => {
+    expect(validarEvaluacion(completa).valida).toBe(true);
+  });
+
+  it('exige tipo y nombre', () => {
+    const errores = validarEvaluacion(formularioEvaluacionInicial()).errores;
+    expect(errores.tipo).toBeDefined();
+    expect(errores.nombre).toBeDefined();
+    expect(errores.posibles).toBeDefined();
+    expect(errores.obtenidos).toBeDefined();
+  });
+
+  it('los puntos posibles pasan de 0 y lo obtenido cabe en ellos', () => {
+    expect(validarEvaluacion({ ...completa, posibles: 0 }).errores.posibles).toBeDefined();
+    expect(validarEvaluacion({ ...completa, obtenidos: 31 }).errores.obtenidos).toBeDefined();
+    expect(validarEvaluacion({ ...completa, obtenidos: -1 }).errores.obtenidos).toBeDefined();
+  });
+
+  it('la fecha es opcional, pero si va tiene el formato AAAA-MM-DD', () => {
+    expect(validarEvaluacion({ ...completa, fecha: '' }).valida).toBe(true);
+    expect(validarEvaluacion({ ...completa, fecha: '15/09/2026' }).errores.fecha).toBeDefined();
+  });
+});
+
+describe('construirEvaluacion', () => {
+  it('guarda los puntos como números y la fecha vacía como null', () => {
+    const evaluacion = construirEvaluacion(
+      1,
+      { tipo: 'parcial', nombre: '  Parcial 1  ', posibles: '30', obtenidos: '20', fecha: '' },
+      'e1',
+    );
+    expect(evaluacion).toEqual({
+      id: 'e1',
+      periodo: 1,
+      tipo: 'parcial',
+      nombre: 'Parcial 1',
+      posibles: 30,
+      obtenidos: 20,
+      fecha: null,
+    });
+  });
+});
+
+describe('validarPlantilla', () => {
+  it('acepta la plantilla por defecto y cualquiera que sume 100', () => {
+    expect(validarPlantilla({ parciales: 30, final: 30, otros: 40 }).valida).toBe(true);
+    expect(validarPlantilla({ parciales: 20, final: 30, otros: 50 }).valida).toBe(true);
+  });
+
+  it('exige que sume 100 y que ninguna parte sea negativa', () => {
+    expect(validarPlantilla({ parciales: 30, final: 30, otros: 30 }).errores.total).toBeDefined();
+    expect(
+      validarPlantilla({ parciales: -10, final: 30, otros: 40 }).errores.parciales,
+    ).toBeDefined();
+  });
+});
+
+describe('construirPlantilla', () => {
+  it('convierte los valores a números', () => {
+    expect(construirPlantilla({ parciales: '20', final: '30', otros: '50' })).toEqual({
+      parciales: 20,
+      final: 30,
+      otros: 50,
+    });
   });
 });
