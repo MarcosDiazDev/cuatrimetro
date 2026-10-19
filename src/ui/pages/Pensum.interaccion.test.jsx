@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { StrictMode } from 'react';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ExpedienteProvider } from '../../state/ExpedienteProvider.jsx';
+import { NOMBRE_ARCHIVO } from '../../storage/archivos.js';
 import { CLAVE } from '../../storage/almacen.js';
+import { crearExpedienteVacio, serializar } from '../../storage/expediente.js';
 import { Pensum } from './Pensum.jsx';
 
 beforeAll(() => {
@@ -112,5 +114,117 @@ describe('marcar una materia desde la pantalla del pensum', () => {
       estado: 'en curso',
       notaFinal: null,
     });
+  });
+});
+
+describe('exportar e importar el expediente', () => {
+  let blobDescargado;
+  let enlaceDescargado;
+
+  beforeEach(() => {
+    blobDescargado = null;
+    enlaceDescargado = null;
+    // jsdom no implementa descargas: se reemplazan las APIs del navegador.
+    URL.createObjectURL = vi.fn((blob) => {
+      blobDescargado = blob;
+      return 'blob:prueba';
+    });
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function click() {
+      enlaceDescargado = this;
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    delete URL.createObjectURL;
+    delete URL.revokeObjectURL;
+  });
+
+  it('exporta el expediente actual como un archivo JSON con su nombre', async () => {
+    const materia = {
+      codigo: 'TDS-001',
+      estado: 'aprobada',
+      notaFinal: 85,
+      cuatrimestreCursado: '2026-1',
+      dificultad: null,
+    };
+    const almacen = almacenFalso();
+    almacen.setItem(CLAVE, serializar({ ...crearExpedienteVacio(), materiasCursadas: [materia] }));
+    const { usuario } = montar(almacen);
+
+    await usuario.click(screen.getByRole('button', { name: 'Exportar JSON' }));
+
+    expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:prueba');
+    expect(enlaceDescargado.download).toBe(NOMBRE_ARCHIVO);
+    expect(enlaceDescargado.getAttribute('href')).toBe('blob:prueba');
+    expect(blobDescargado.type).toBe('application/json');
+    expect(JSON.parse(await blobDescargado.text()).materiasCursadas).toEqual([materia]);
+  });
+
+  it('importa un expediente de un archivo válido tras confirmar', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const { almacen, usuario } = montar();
+    const importada = {
+      codigo: 'TDS-001',
+      estado: 'aprobada',
+      notaFinal: 95,
+      cuatrimestreCursado: '2026-1',
+      dificultad: null,
+    };
+    const archivo = new File(
+      [serializar({ ...crearExpedienteVacio(), materiasCursadas: [importada] })],
+      'expediente.json',
+      { type: 'application/json' },
+    );
+
+    await usuario.upload(screen.getByLabelText('Archivo del expediente'), archivo);
+
+    expect(window.confirm).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText('Nota: 95 · A · Ene–Abr 2026')).toBeTruthy();
+    expect(JSON.parse(almacen.getItem(CLAVE)).materiasCursadas).toEqual([importada]);
+  });
+
+  it('un archivo dañado muestra el error y no toca el expediente', async () => {
+    const confirmar = vi.spyOn(window, 'confirm');
+    const { almacen, usuario } = montar();
+    const archivo = new File(['esto no es json'], 'expediente.json', { type: 'application/json' });
+
+    await usuario.upload(screen.getByLabelText('Archivo del expediente'), archivo);
+
+    expect(screen.getByRole('alert').textContent).toMatch('No se pudo importar');
+    expect(screen.getByRole('alert').textContent).toMatch('JSON válido');
+    expect(confirmar).not.toHaveBeenCalled();
+    expect(almacen.getItem(CLAVE)).toBeNull();
+  });
+
+  it('cancelar la confirmación deja el expediente como estaba', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const { almacen, usuario } = montar();
+    const archivo = new File(
+      [
+        serializar({
+          ...crearExpedienteVacio(),
+          materiasCursadas: [
+            {
+              codigo: 'TDS-001',
+              estado: 'aprobada',
+              notaFinal: 95,
+              cuatrimestreCursado: '2026-1',
+              dificultad: null,
+            },
+          ],
+        }),
+      ],
+      'expediente.json',
+      { type: 'application/json' },
+    );
+
+    await usuario.upload(screen.getByLabelText('Archivo del expediente'), archivo);
+
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(almacen.getItem(CLAVE)).toBeNull();
+    expect(screen.queryByText(/Nota:/)).toBeNull();
   });
 });
