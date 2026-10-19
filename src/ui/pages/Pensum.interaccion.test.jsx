@@ -42,6 +42,82 @@ function montar(almacen = almacenFalso()) {
 
 const abrir = (usuario, nombre) => usuario.click(screen.getByRole('button', { name: nombre }));
 
+const pestana = (numero) =>
+  screen.getByRole('tab', { name: new RegExp(`^Cuatrimestre ${numero}:`) });
+
+const elegirCuatrimestre = (usuario, numero) => usuario.click(pestana(numero));
+
+const pestanaActiva = () => screen.getByRole('tab', { selected: true }).getAttribute('aria-label');
+
+describe('la franja de cuatrimestres', () => {
+  it('abre en el primero con pendientes y muestra solo ese panel', () => {
+    montar();
+
+    expect(pestanaActiva()).toMatch(/^Cuatrimestre 1:/);
+    expect(screen.getByRole('heading', { name: 'Cuatrimestre 1' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Cuatrimestre 2' })).toBeNull();
+
+    // Solo la franja tiene las 7 pestañas; el panel muestra un cuatrimestre.
+    expect(screen.getAllByRole('tab')).toHaveLength(7);
+    expect(screen.getAllByRole('heading', { name: /Cuatrimestre \d/ })).toHaveLength(1);
+  });
+
+  it('elige solo el cuatrimestre que tiene materias en curso', () => {
+    const almacen = almacenFalso();
+    almacen.setItem(
+      CLAVE,
+      serializar({
+        ...crearExpedienteVacio(),
+        materiasCursadas: [
+          {
+            codigo: 'TDS-003',
+            estado: 'en curso',
+            notaFinal: null,
+            cuatrimestreCursado: '2026-3',
+            dificultad: null,
+          },
+        ],
+      }),
+    );
+    montar(almacen);
+
+    expect(pestanaActiva()).toMatch(/^Cuatrimestre 3:/);
+    expect(screen.getByRole('heading', { name: 'Cuatrimestre 3' })).toBeTruthy();
+  });
+
+  it('cambia el panel al pulsar una chip y resume su avance', async () => {
+    const { usuario } = montar();
+
+    await elegirCuatrimestre(usuario, 3);
+
+    expect(screen.getByRole('heading', { name: 'Cuatrimestre 3' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Cuatrimestre 1' })).toBeNull();
+    expect(pestanaActiva()).toMatch(/^Cuatrimestre 3:/);
+
+    const primera = pestana(1);
+    expect(primera.getAttribute('aria-label')).toMatch('0 de 24 créditos aprobados');
+    expect(primera.getAttribute('aria-label')).toMatch('Pendiente');
+  });
+
+  it('se mueve con las flechas del teclado y vuelve al inicio y al final', async () => {
+    const { usuario } = montar();
+
+    pestana(1).focus();
+    await usuario.keyboard('{ArrowRight}');
+    expect(pestanaActiva()).toMatch(/^Cuatrimestre 2:/);
+    expect(screen.getByRole('heading', { name: 'Cuatrimestre 2' })).toBeTruthy();
+
+    await usuario.keyboard('{ArrowLeft}');
+    expect(pestanaActiva()).toMatch(/^Cuatrimestre 1:/);
+
+    await usuario.keyboard('{End}');
+    expect(pestanaActiva()).toMatch(/^Cuatrimestre 7:/);
+
+    await usuario.keyboard('{Home}');
+    expect(pestanaActiva()).toMatch(/^Cuatrimestre 1:/);
+  });
+});
+
 describe('marcar una materia desde la pantalla del pensum', () => {
   it('abre el panel, valida, guarda, persiste y se puede quitar', async () => {
     const { almacen, usuario } = montar();
@@ -97,6 +173,8 @@ describe('marcar una materia desde la pantalla del pensum', () => {
 
   it('una materia en curso no pide nota y se cierra con Cancelar sin guardar', async () => {
     const { almacen, usuario } = montar();
+    // Programación I es del cuatrimestre 3: hay que elegirlo en la franja.
+    await elegirCuatrimestre(usuario, 3);
     await abrir(usuario, 'Programación I');
     await usuario.selectOptions(screen.getByLabelText('Estado'), 'en curso');
     expect(screen.queryByLabelText('Nota final (0 a 100)')).toBeNull();

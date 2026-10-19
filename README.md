@@ -2,7 +2,7 @@
 
 Tracker universitario para estudiantes del ITLA, hecho para la carrera de **Tecnólogo en Desarrollo de Software**. Responde en cualquier momento a tres preguntas: **dónde estoy parado, qué me falta y qué me juego**. Cubre las notas por periodo, los promedios, las reglas de la beca, los prerrequisitos, el horario y la proyección de graduación.
 
-> **Estado:** en desarrollo. La versión 1 es de uso personal. La **Fase 2 está terminada**: base de datos, cálculo, estado central, pantalla del pensum, panel para marcar una materia y exportar/importar el expediente desde la interfaz. Siguen las notas por periodo (Fase 3).
+> **Estado:** en desarrollo. La versión 1 es de uso personal. La **Fase 2 está terminada**: base de datos, cálculo, estado central, pantalla del pensum, tablero responsive con la franja de cuatrimestres, panel para marcar una materia y exportar/importar el expediente desde la interfaz. Siguen las notas por periodo (Fase 3).
 
 ## Estado del proyecto
 
@@ -26,6 +26,7 @@ Tracker universitario para estudiantes del ITLA, hecho para la carrera de **Tecn
 - [x] 5. Guardado local versionado
 - [x] 6. Estado de la app (el lugar central del expediente)
 - [x] 7. Pantalla del pensum, con la base visual del tema oscuro
+- [x] 7b. Tablero responsive: franja de cuatrimestres y panel de materias
 - [x] 8. Marcar lo cursado, con exportar e importar desde la interfaz
 
 ## Tecnologías
@@ -81,7 +82,7 @@ cuatrimetro/
 │  │  ├─ expedienteContext.js       contexto de React y hook useExpediente
 │  │  └─ ExpedienteProvider.jsx     carga y guarda el expediente
 │  ├─ ui/                   la interfaz
-│  │  ├─ components/        Encabezado, Cuatrimestre, TarjetaMateria, PanelMateria y AccionesExpediente
+│  │  ├─ components/        Encabezado, FranjaCuatrimestres, Cuatrimestre, TarjetaMateria, PanelMateria y AccionesExpediente
 │  │  ├─ pages/             Pensum.jsx, la pantalla principal, y su prueba de interacción
 │  │  └─ styles/            tema.css (variables) y global.css (base)
 │  ├─ App.jsx               componente raíz que monta la pantalla del pensum
@@ -139,6 +140,7 @@ Funciones puras que leen el pensum y lo cruzan con el expediente:
 | `estadoDeMateria()`       | Estado de una materia según el expediente                            |
 | `estadoDeCursada()`       | El mismo estado, pero a partir de una cursada concreta               |
 | `resumenCreditos()`       | Créditos aprobados, en curso, total y porcentaje de avance           |
+| `resumenCuatrimestre()`   | Créditos aprobados y en curso de un cuatrimestre concreto            |
 
 Los estados posibles son `pendiente`, `cursada`, `aprobada`, `en curso`, `reprobada` y `retirada`; el semáforo del tema se reserva solo para ellos.
 
@@ -227,34 +229,38 @@ El `ExpedienteProvider` envuelve a la app en `main.jsx`. Carga una vez con `carg
 
 La interfaz, con el tema oscuro tipo «cockpit»: morado profundo de marca y acento cian, con tipografía Inter para el texto y monoespaciada para códigos y contadores. Los estilos son **CSS Modules** por componente, sobre las variables de `styles/tema.css`; `styles/global.css` trae el reinicio y la base.
 
-| Archivo / carpeta                   | Qué hace                                                                                                                                                                |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pages/Pensum.jsx`                  | La pantalla principal: lee el expediente, pinta los 7 cuatrimestres, abre el panel de la materia elegida y coordina exportar/importar                                   |
-| `pages/Pensum.interaccion.test.jsx` | Pruebas de extremo a extremo: abrir el panel, validar, guardar, persistir y quitar; exportar el expediente y reemplazarlo desde un archivo                              |
-| `components/Encabezado.jsx`         | Barra con el título, la carrera y los números grandes del avance                                                                                                        |
-| `components/Cuatrimestre.jsx`       | Columna de un cuatrimestre, con su total de créditos y sus materias                                                                                                     |
-| `components/TarjetaMateria.jsx`     | Cada materia: código, créditos, estado, nombre, prerrequisitos y, si ya se cursó, su nota y cuatrimestre; al pulsarla abre el panel                                     |
-| `components/PanelMateria.jsx`       | Ventana `<dialog>` para marcar una materia: estado, nota (con vista previa de la letra), cuatrimestre y dificultad; valida antes de guardar y permite quitar la cursada |
-| `components/AccionesExpediente.jsx` | Barra con los botones «Exportar JSON» e «Importar JSON»; el segundo abre el selector de archivos y muestra el error si el archivo no sirve                              |
-| `styles/tema.css`                   | Las variables del tema oscuro                                                                                                                                           |
-| `styles/global.css`                 | Reinicio y estilos base                                                                                                                                                 |
+| Archivo / carpeta                    | Qué hace                                                                                                                                                                                                         |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pages/Pensum.jsx`                   | La pantalla principal: lee el expediente, elige el cuatrimestre activo en la franja, pinta solo sus materias, abre el panel de la materia elegida y coordina exportar/importar                                   |
+| `pages/Pensum.interaccion.test.jsx`  | Pruebas de extremo a extremo: la franja (selección inicial, cambio de panel y flechas del teclado), abrir el panel, validar, guardar, persistir y quitar; exportar el expediente y reemplazarlo desde un archivo |
+| `components/Encabezado.jsx`          | Barra con el título, la carrera y los números grandes del avance                                                                                                                                                 |
+| `components/FranjaCuatrimestres.jsx` | Franja superior con una chip por cuatrimestre: barra de avance, créditos aprobados y estado; es lo único que se desplaza de lado, con pestañas accesibles y flechas del teclado                                  |
+| `components/idsCuatrimestre.js`      | Identificadores compartidos entre la franja y el panel, para enlazarlos con `aria-controls` y `aria-labelledby`                                                                                                  |
+| `components/Cuatrimestre.jsx`        | Panel del cuatrimestre activo: cabecera con sus créditos y sus materias en cuadrícula, de 1 a 3 columnas según el ancho                                                                                          |
+| `components/TarjetaMateria.jsx`      | Cada materia: código, créditos, estado, nombre, prerrequisitos y, si ya se cursó, su nota y cuatrimestre; al pulsarla abre el panel                                                                              |
+| `components/PanelMateria.jsx`        | Ventana `<dialog>` para marcar una materia: estado, nota (con vista previa de la letra), cuatrimestre y dificultad; valida antes de guardar y permite quitar la cursada                                          |
+| `components/AccionesExpediente.jsx`  | Barra con los botones «Exportar JSON» e «Importar JSON»; el segundo abre el selector de archivos y muestra el error si el archivo no sirve                                                                       |
+| `styles/tema.css`                    | Las variables del tema oscuro                                                                                                                                                                                    |
+| `styles/global.css`                  | Reinicio y estilos base                                                                                                                                                                                          |
 
-Para marcar una materia se pulsa su nombre en el tablero; el panel valida con `validarCursada()` y, al guardar, despacha `MARCAR_MATERIA` (o `QUITAR_MATERIA`) y el `ExpedienteProvider` persiste el expediente. Exportar descarga el expediente completo como JSON; importar pide confirmación antes de reemplazar lo guardado con el archivo elegido (acción `REEMPLAZAR_EXPEDIENTE`).
+**El tablero es responsive y nunca tiene scroll lateral.** Arriba, la franja con las 7 chips es lo único que se desplaza de lado (con `overflow-x: auto` y scroll-snap); debajo, el panel muestra un cuatrimestre a la vez en una cuadrícula que va de 1 a 3 columnas según el ancho (`repeat(auto-fill, minmax(...))`). Al abrir, se elige solo el cuatrimestre con materias en curso; si no hay ninguno, el primero que todavía tenga pendientes. Las chips resumen el avance de la carrera con una barra, los créditos aprobados y el estado, sin abrir nada.
+
+Para marcar una materia se pulsa su nombre en el panel; el panel valida con `validarCursada()` y, al guardar, despacha `MARCAR_MATERIA` (o `QUITAR_MATERIA`) y el `ExpedienteProvider` persiste el expediente. Exportar descarga el expediente completo como JSON; importar pide confirmación antes de reemplazar lo guardado con el archivo elegido (acción `REEMPLAZAR_EXPEDIENTE`).
 
 ## Pruebas
 
-`npm test` ejecuta **71 pruebas** en 8 archivos:
+`npm test` ejecuta **76 pruebas** en 8 archivos:
 
-| Archivo                       | Pruebas | Qué comprueba                                                                                                                                                                                                                                                                                        |
-| ----------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `escala.test.js`              | 6       | Letras en los bordes confirmados (90, 81, 79, 70, 69) y rechazo de notas fuera de rango                                                                                                                                                                                                              |
-| `pensum.test.js`              | 14      | 48 materias con códigos únicos, 150 créditos y los créditos de cada cuatrimestre (24, 23, 24, 19, 24, 18 y 18); prerrequisitos y correquisitos válidos; materias de 0 créditos; electivas; Proyecto Final; y los helpers que agrupan, indexan, resuelven estados y resumen créditos                  |
-| `cursada.test.js`             | 14      | Validación del formulario de marcado (estado, nota según el estado y el umbral, cuatrimestre `AAAA-N`, dificultad 1–5), construcción de la cursada guardada, valores iniciales del formulario y las etiquetas de cuatrimestre                                                                        |
-| `expediente.test.js`          | 9       | Expediente vacío, ida y vuelta del JSON, rechazo de JSON inválido o sin versión o de versión futura, y migraciones                                                                                                                                                                                   |
-| `almacen.test.js`             | 5       | Cargar vacío, datos dañados con respaldo, fallo del almacenamiento, ida y vuelta y rechazo de datos inválidos                                                                                                                                                                                        |
-| `archivos.test.js`            | 7       | Texto de exportación válido e inválido, descarga con el nombre y el tipo correctos, importación de un archivo bueno y rechazo de JSON dañado, de versión futura y con forma rara                                                                                                                     |
-| `expedienteReducer.test.js`   | 10      | Marcar, actualizar y quitar materias; umbrales y tema; reemplazar y reiniciar; inmutabilidad del estado anterior                                                                                                                                                                                     |
-| `Pensum.interaccion.test.jsx` | 6       | Flujo completo con Testing Library y jsdom: abrir el panel, errores de validación, vista previa de la letra, guardado y persistencia, quitar la cursada, que «en curso» no pide nota ni guarda nada al cancelar; y exportar el expediente o reemplazarlo desde un archivo válido, dañado o cancelado |
+| Archivo                       | Pruebas | Qué comprueba                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ----------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `escala.test.js`              | 6       | Letras en los bordes confirmados (90, 81, 79, 70, 69) y rechazo de notas fuera de rango                                                                                                                                                                                                                                                                                                                                           |
+| `pensum.test.js`              | 15      | 48 materias con códigos únicos, 150 créditos y los créditos de cada cuatrimestre (24, 23, 24, 19, 24, 18 y 18); prerrequisitos y correquisitos válidos; materias de 0 créditos; electivas; Proyecto Final; y los helpers que agrupan, indexan, resuelven estados y resumen créditos de la carrera y de un cuatrimestre                                                                                                            |
+| `cursada.test.js`             | 14      | Validación del formulario de marcado (estado, nota según el estado y el umbral, cuatrimestre `AAAA-N`, dificultad 1–5), construcción de la cursada guardada, valores iniciales del formulario y las etiquetas de cuatrimestre                                                                                                                                                                                                     |
+| `expediente.test.js`          | 9       | Expediente vacío, ida y vuelta del JSON, rechazo de JSON inválido o sin versión o de versión futura, y migraciones                                                                                                                                                                                                                                                                                                                |
+| `almacen.test.js`             | 5       | Cargar vacío, datos dañados con respaldo, fallo del almacenamiento, ida y vuelta y rechazo de datos inválidos                                                                                                                                                                                                                                                                                                                     |
+| `archivos.test.js`            | 7       | Texto de exportación válido e inválido, descarga con el nombre y el tipo correctos, importación de un archivo bueno y rechazo de JSON dañado, de versión futura y con forma rara                                                                                                                                                                                                                                                  |
+| `expedienteReducer.test.js`   | 10      | Marcar, actualizar y quitar materias; umbrales y tema; reemplazar y reiniciar; inmutabilidad del estado anterior                                                                                                                                                                                                                                                                                                                  |
+| `Pensum.interaccion.test.jsx` | 10      | Flujo completo con Testing Library y jsdom: la franja de cuatrimestres (selección inicial según el expediente, cambio de panel con ratón y con las flechas del teclado); abrir el panel, errores de validación, vista previa de la letra, guardado y persistencia, quitar la cursada, que «en curso» no pide nota ni guarda nada al cancelar; y exportar el expediente o reemplazarlo desde un archivo válido, dañado o cancelado |
 
 ## Reglas de negocio (valores por defecto, editables)
 

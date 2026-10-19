@@ -1,12 +1,19 @@
 import { useState } from 'react';
 import pensum from '../../data/pensum.json';
-import { indicePorCodigo, pensumPorCuatrimestre, resumenCreditos } from '../../domain/pensum.js';
+import {
+  indicePorCodigo,
+  pensumPorCuatrimestre,
+  resumenCreditos,
+  resumenCuatrimestre,
+} from '../../domain/pensum.js';
 import { descargar, importarExpediente, textoExportacion } from '../../storage/archivos.js';
 import { useExpediente } from '../../state/expedienteContext.js';
 import { ACCIONES } from '../../state/expedienteReducer.js';
 import { AccionesExpediente } from '../components/AccionesExpediente.jsx';
 import { Cuatrimestre } from '../components/Cuatrimestre.jsx';
 import { Encabezado } from '../components/Encabezado.jsx';
+import { FranjaCuatrimestres } from '../components/FranjaCuatrimestres.jsx';
+import { idPanelCuatrimestre, idPestana } from '../components/idsCuatrimestre.js';
 import { PanelMateria } from '../components/PanelMateria.jsx';
 import estilos from './Pensum.module.css';
 
@@ -23,6 +30,18 @@ export function Pensum() {
     datos.materiasCursadas.map((materia) => [materia.codigo, materia]),
   );
   const resumen = resumenCreditos(datos.materiasCursadas, materias);
+  const resumenes = grupos.map((grupo) =>
+    resumenCuatrimestre(grupo.cuatrimestre, grupo.materias, datos.materiasCursadas),
+  );
+
+  // Al abrir: el cuatrimestre con materias en curso; si no, el primero que
+  // todavía tenga pendientes; y si todo está aprobado, el primero.
+  const [activo, setActivo] = useState(() => {
+    const enCurso = resumenes.find((r) => r.enCurso > 0);
+    if (enCurso) return enCurso.cuatrimestre;
+    const pendiente = resumenes.find((r) => r.aprobados < r.total);
+    return (pendiente ?? resumenes[0])?.cuatrimestre ?? null;
+  });
 
   const guardar = (cursada) => {
     dispatch({ tipo: ACCIONES.MARCAR_MATERIA, materia: cursada });
@@ -55,18 +74,33 @@ export function Pensum() {
     <div className={estilos.pagina}>
       <Encabezado carrera={carrera} resumen={resumen} />
       <AccionesExpediente onExportar={exportar} onImportar={importar} error={errorImportacion} />
-      <main className={estilos.tablero}>
-        {grupos.map((grupo) => (
-          <Cuatrimestre
-            key={grupo.cuatrimestre}
-            numero={grupo.cuatrimestre}
-            creditos={grupo.creditos}
-            materias={grupo.materias}
-            indice={indice}
-            cursadasPorCodigo={cursadasPorCodigo}
-            onAbrirMateria={setAbierta}
-          />
-        ))}
+      <FranjaCuatrimestres
+        cuatrimestres={grupos.map((grupo, i) => ({
+          cuatrimestre: grupo.cuatrimestre,
+          resumen: resumenes[i],
+        }))}
+        activo={activo}
+        onElegir={setActivo}
+      />
+      <main
+        className={estilos.contenido}
+        id={idPanelCuatrimestre}
+        role="tabpanel"
+        aria-labelledby={activo === null ? undefined : idPestana(activo)}
+      >
+        {grupos
+          .filter((grupo) => grupo.cuatrimestre === activo)
+          .map((grupo) => (
+            <Cuatrimestre
+              key={grupo.cuatrimestre}
+              numero={grupo.cuatrimestre}
+              creditos={grupo.creditos}
+              materias={grupo.materias}
+              indice={indice}
+              cursadasPorCodigo={cursadasPorCodigo}
+              onAbrirMateria={setAbierta}
+            />
+          ))}
       </main>
       {abierta && (
         <PanelMateria
