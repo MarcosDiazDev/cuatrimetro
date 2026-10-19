@@ -2,14 +2,14 @@
 
 Tracker universitario para estudiantes del ITLA, hecho para la carrera de **Tecnólogo en Desarrollo de Software**. Responde en cualquier momento a tres preguntas: **dónde estoy parado, qué me falta y qué me juego**. Cubre las notas por periodo, los promedios, las reglas de la beca, los prerrequisitos, el horario y la proyección de graduación.
 
-> **Estado:** en desarrollo. La versión 1 es de uso personal. Hoy están terminadas la base de datos, el cálculo, el estado central, la pantalla del pensum y el panel para marcar una materia (pensum, escala de notas, guardado local, expediente en memoria, tablero de cuatrimestres y marcado de cursadas); exportar e importar desde la interfaz queda para la tarea siguiente.
+> **Estado:** en desarrollo. La versión 1 es de uso personal. La **Fase 2 está terminada**: base de datos, cálculo, estado central, pantalla del pensum, panel para marcar una materia y exportar/importar el expediente desde la interfaz. Siguen las notas por periodo (Fase 3).
 
 ## Estado del proyecto
 
 | Fase | Contenido                                          | Estado                                             |
 | ---- | -------------------------------------------------- | -------------------------------------------------- |
 | 1    | Planeación                                         | Hecha (los documentos viven fuera del repositorio) |
-| 2    | Cimientos                                          | En curso                                           |
+| 2    | Cimientos                                          | Hecha                                              |
 | 3    | Notas por periodo y «trabajas por X»               | Pendiente                                          |
 | 4    | Promedios, GPA y guardián de la beca               | Pendiente                                          |
 | 5    | Proyección, prerrequisitos y selección de materias | Pendiente                                          |
@@ -26,7 +26,7 @@ Tracker universitario para estudiantes del ITLA, hecho para la carrera de **Tecn
 - [x] 5. Guardado local versionado
 - [x] 6. Estado de la app (el lugar central del expediente)
 - [x] 7. Pantalla del pensum, con la base visual del tema oscuro
-- [ ] 8. Marcar lo cursado, con exportar e importar desde la interfaz (el panel de marcado ya está; falta exportar e importar)
+- [x] 8. Marcar lo cursado, con exportar e importar desde la interfaz
 
 ## Tecnologías
 
@@ -72,14 +72,16 @@ cuatrimetro/
 │  │  ├─ expediente.js      forma del expediente, versiones y validación
 │  │  ├─ expediente.test.js
 │  │  ├─ almacen.js         lectura y escritura en localStorage
-│  │  └─ almacen.test.js
+│  │  ├─ almacen.test.js
+│  │  ├─ archivos.js        exportar el expediente como JSON y traerlo de un archivo
+│  │  └─ archivos.test.js
 │  ├─ state/                el expediente central de la app
 │  │  ├─ expedienteReducer.js       acciones puras sobre el expediente
 │  │  ├─ expedienteReducer.test.js
 │  │  ├─ expedienteContext.js       contexto de React y hook useExpediente
 │  │  └─ ExpedienteProvider.jsx     carga y guarda el expediente
 │  ├─ ui/                   la interfaz
-│  │  ├─ components/        Encabezado, Cuatrimestre, TarjetaMateria y PanelMateria
+│  │  ├─ components/        Encabezado, Cuatrimestre, TarjetaMateria, PanelMateria y AccionesExpediente
 │  │  ├─ pages/             Pensum.jsx, la pantalla principal, y su prueba de interacción
 │  │  └─ styles/            tema.css (variables) y global.css (base)
 │  ├─ App.jsx               componente raíz que monta la pantalla del pensum
@@ -184,6 +186,25 @@ guardar(datos); // valida antes de escribir
 - `guardar()` valida primero, así que unos datos inválidos nunca pisan los buenos.
 - Recibe el almacén como parámetro, por eso las pruebas usan uno falso en memoria.
 
+### `src/storage/archivos.js`
+
+Exportar el expediente como archivo JSON y traerlo de vuelta desde un archivo:
+
+```js
+import { textoExportacion, descargar, importarExpediente } from './storage/archivos.js';
+
+descargar(textoExportacion(datos)); // descarga cuatrimetro-expediente.json
+const importado = await importarExpediente(archivo); // File elegido por el estudiante
+```
+
+| Función                       | Qué hace                                                                                      |
+| ----------------------------- | --------------------------------------------------------------------------------------------- |
+| `textoExportacion(datos)`     | Valida el expediente y lo convierte en el texto JSON del archivo de exportación               |
+| `descargar(texto, navegador)` | Descarga ese texto como `cuatrimetro-expediente.json` (recibe el navegador, para las pruebas) |
+| `importarExpediente(archivo)` | Lee un `File`, lo valida, lo lleva a la versión actual y devuelve el expediente               |
+
+Un archivo dañado, sin versión o de una versión más nueva que la app lanza un error con mensaje claro; la interfaz lo muestra al lado de los botones sin tocar lo guardado.
+
 ### `src/state/`
 
 El expediente central: una sola fuente de verdad para toda la app, sobre `useReducer` y `Context`.
@@ -208,30 +229,32 @@ La interfaz, con el tema oscuro tipo «cockpit»: morado profundo de marca y ace
 
 | Archivo / carpeta                   | Qué hace                                                                                                                                                                |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pages/Pensum.jsx`                  | La pantalla principal: lee el expediente, pinta los 7 cuatrimestres y abre el panel de la materia elegida                                                               |
-| `pages/Pensum.interaccion.test.jsx` | Prueba de extremo a extremo: abrir el panel, validar, guardar, persistir y quitar                                                                                       |
+| `pages/Pensum.jsx`                  | La pantalla principal: lee el expediente, pinta los 7 cuatrimestres, abre el panel de la materia elegida y coordina exportar/importar                                   |
+| `pages/Pensum.interaccion.test.jsx` | Pruebas de extremo a extremo: abrir el panel, validar, guardar, persistir y quitar; exportar el expediente y reemplazarlo desde un archivo                              |
 | `components/Encabezado.jsx`         | Barra con el título, la carrera y los números grandes del avance                                                                                                        |
 | `components/Cuatrimestre.jsx`       | Columna de un cuatrimestre, con su total de créditos y sus materias                                                                                                     |
 | `components/TarjetaMateria.jsx`     | Cada materia: código, créditos, estado, nombre, prerrequisitos y, si ya se cursó, su nota y cuatrimestre; al pulsarla abre el panel                                     |
 | `components/PanelMateria.jsx`       | Ventana `<dialog>` para marcar una materia: estado, nota (con vista previa de la letra), cuatrimestre y dificultad; valida antes de guardar y permite quitar la cursada |
+| `components/AccionesExpediente.jsx` | Barra con los botones «Exportar JSON» e «Importar JSON»; el segundo abre el selector de archivos y muestra el error si el archivo no sirve                              |
 | `styles/tema.css`                   | Las variables del tema oscuro                                                                                                                                           |
 | `styles/global.css`                 | Reinicio y estilos base                                                                                                                                                 |
 
-Para marcar una materia se pulsa su nombre en el tablero; el panel valida con `validarCursada()` y, al guardar, despacha `MARCAR_MATERIA` (o `QUITAR_MATERIA`) y el `ExpedienteProvider` persiste el expediente. Exportar e importar desde la interfaz llega en el resto de la tarea 8.
+Para marcar una materia se pulsa su nombre en el tablero; el panel valida con `validarCursada()` y, al guardar, despacha `MARCAR_MATERIA` (o `QUITAR_MATERIA`) y el `ExpedienteProvider` persiste el expediente. Exportar descarga el expediente completo como JSON; importar pide confirmación antes de reemplazar lo guardado con el archivo elegido (acción `REEMPLAZAR_EXPEDIENTE`).
 
 ## Pruebas
 
-`npm test` ejecuta **60 pruebas** en 7 archivos:
+`npm test` ejecuta **71 pruebas** en 8 archivos:
 
-| Archivo                       | Pruebas | Qué comprueba                                                                                                                                                                                                                                                                       |
-| ----------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `escala.test.js`              | 6       | Letras en los bordes confirmados (90, 81, 79, 70, 69) y rechazo de notas fuera de rango                                                                                                                                                                                             |
-| `pensum.test.js`              | 14      | 48 materias con códigos únicos, 150 créditos y los créditos de cada cuatrimestre (24, 23, 24, 19, 24, 18 y 18); prerrequisitos y correquisitos válidos; materias de 0 créditos; electivas; Proyecto Final; y los helpers que agrupan, indexan, resuelven estados y resumen créditos |
-| `cursada.test.js`             | 14      | Validación del formulario de marcado (estado, nota según el estado y el umbral, cuatrimestre `AAAA-N`, dificultad 1–5), construcción de la cursada guardada, valores iniciales del formulario y las etiquetas de cuatrimestre                                                       |
-| `expediente.test.js`          | 9       | Expediente vacío, ida y vuelta del JSON, rechazo de JSON inválido o sin versión o de versión futura, y migraciones                                                                                                                                                                  |
-| `almacen.test.js`             | 5       | Cargar vacío, datos dañados con respaldo, fallo del almacenamiento, ida y vuelta y rechazo de datos inválidos                                                                                                                                                                       |
-| `expedienteReducer.test.js`   | 10      | Marcar, actualizar y quitar materias; umbrales y tema; reemplazar y reiniciar; inmutabilidad del estado anterior                                                                                                                                                                    |
-| `Pensum.interaccion.test.jsx` | 2       | Flujo completo con Testing Library y jsdom: abrir el panel, errores de validación, vista previa de la letra, guardado y persistencia, quitar la cursada, y que «en curso» no pide nota ni guarda nada al cancelar                                                                   |
+| Archivo                       | Pruebas | Qué comprueba                                                                                                                                                                                                                                                                                        |
+| ----------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `escala.test.js`              | 6       | Letras en los bordes confirmados (90, 81, 79, 70, 69) y rechazo de notas fuera de rango                                                                                                                                                                                                              |
+| `pensum.test.js`              | 14      | 48 materias con códigos únicos, 150 créditos y los créditos de cada cuatrimestre (24, 23, 24, 19, 24, 18 y 18); prerrequisitos y correquisitos válidos; materias de 0 créditos; electivas; Proyecto Final; y los helpers que agrupan, indexan, resuelven estados y resumen créditos                  |
+| `cursada.test.js`             | 14      | Validación del formulario de marcado (estado, nota según el estado y el umbral, cuatrimestre `AAAA-N`, dificultad 1–5), construcción de la cursada guardada, valores iniciales del formulario y las etiquetas de cuatrimestre                                                                        |
+| `expediente.test.js`          | 9       | Expediente vacío, ida y vuelta del JSON, rechazo de JSON inválido o sin versión o de versión futura, y migraciones                                                                                                                                                                                   |
+| `almacen.test.js`             | 5       | Cargar vacío, datos dañados con respaldo, fallo del almacenamiento, ida y vuelta y rechazo de datos inválidos                                                                                                                                                                                        |
+| `archivos.test.js`            | 7       | Texto de exportación válido e inválido, descarga con el nombre y el tipo correctos, importación de un archivo bueno y rechazo de JSON dañado, de versión futura y con forma rara                                                                                                                     |
+| `expedienteReducer.test.js`   | 10      | Marcar, actualizar y quitar materias; umbrales y tema; reemplazar y reiniciar; inmutabilidad del estado anterior                                                                                                                                                                                     |
+| `Pensum.interaccion.test.jsx` | 6       | Flujo completo con Testing Library y jsdom: abrir el panel, errores de validación, vista previa de la letra, guardado y persistencia, quitar la cursada, que «en curso» no pide nota ni guarda nada al cancelar; y exportar el expediente o reemplazarlo desde un archivo válido, dañado o cancelado |
 
 ## Reglas de negocio (valores por defecto, editables)
 
