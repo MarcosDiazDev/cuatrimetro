@@ -11,14 +11,32 @@ describe('crearExpedienteVacio', () => {
       notify: 88,
       gpaBeca: 3.8,
       pisoMateria: 80,
+      objetivos: { a: 90, b: 80, c: 70 },
+      avisarPiso: true,
     });
   });
 });
 
 describe('serializar y parsear', () => {
-  it('devuelven lo mismo que entró', () => {
+  it('devuelven lo mismo que entró, incluidas las evaluaciones', () => {
     const original = crearExpedienteVacio();
-    original.materiasCursadas.push({ codigo: 'TDS-002', estado: 'aprobada', notaFinal: 99 });
+    original.materiasCursadas.push({
+      codigo: 'TDS-002',
+      estado: 'aprobada',
+      notaFinal: 99,
+      plantilla: null,
+      evaluaciones: [
+        {
+          id: 'e1',
+          periodo: 1,
+          tipo: 'parcial',
+          nombre: 'Parcial 1',
+          posibles: 30,
+          obtenidos: 20,
+          fecha: '2026-09-15',
+        },
+      ],
+    });
     expect(parsear(serializar(original))).toEqual(original);
   });
 
@@ -40,6 +58,87 @@ describe('serializar y parsear', () => {
     expect(() => serializar(roto)).toThrow(/materiasCursadas/);
     const sinConfiguracion = { ...crearExpedienteVacio(), configuracion: null };
     expect(() => serializar(sinConfiguracion)).toThrow(/configuracion/);
+  });
+
+  it('rechaza evaluaciones con forma inválida', () => {
+    const conEvaluacion = (evaluacion) => ({
+      ...crearExpedienteVacio(),
+      materiasCursadas: [{ codigo: 'TDS-002', evaluaciones: [evaluacion] }],
+    });
+    expect(() =>
+      serializar(conEvaluacion({ periodo: 4, posibles: 30, obtenidos: 20 })),
+    ).toThrow(/periodo/);
+    expect(() =>
+      serializar(conEvaluacion({ periodo: 1, posibles: 0, obtenidos: 20 })),
+    ).toThrow(/posibles/);
+    expect(() =>
+      serializar(conEvaluacion({ periodo: 1, posibles: 30, obtenidos: 31 })),
+    ).toThrow(/posibles/);
+    expect(() =>
+      serializar(conEvaluacion({ periodo: 1, posibles: 30, obtenidos: -1 })),
+    ).toThrow(/obtenidos/);
+  });
+
+  it('acepta una plantilla editada por materia', () => {
+    const expediente = crearExpedienteVacio();
+    expediente.materiasCursadas.push({
+      codigo: 'TDS-002',
+      plantilla: { parciales: 20, final: 30, otros: 50 },
+      evaluaciones: [],
+    });
+    expect(() => serializar(expediente)).not.toThrow();
+  });
+
+  it('rechaza una plantilla con valores negativos', () => {
+    const expediente = crearExpedienteVacio();
+    expediente.materiasCursadas.push({
+      codigo: 'TDS-002',
+      plantilla: { parciales: -10, final: 30, otros: 40 },
+      evaluaciones: [],
+    });
+    expect(() => serializar(expediente)).toThrow(/plantilla\.parciales/);
+  });
+});
+
+describe('migración de la versión 1 a la 2', () => {
+  const expedienteV1 = {
+    version: 1,
+    materiasCursadas: [
+      { codigo: 'TDS-002', estado: 'aprobada', notaFinal: 99, cuatrimestreCursado: '2026-2' },
+    ],
+    configuracion: {
+      umbrales: { aprobar: 70, notify: 88, gpaBeca: 3.8, pisoMateria: 80 },
+      tema: 'oscuro',
+    },
+  };
+
+  it('agrega evaluaciones y plantilla a las cursadas sin perder sus datos', () => {
+    const migrado = migrar(expedienteV1);
+    expect(migrado.version).toBe(2);
+    expect(migrado.materiasCursadas[0]).toMatchObject({
+      codigo: 'TDS-002',
+      notaFinal: 99,
+      cuatrimestreCursado: '2026-2',
+      plantilla: null,
+      evaluaciones: [],
+    });
+  });
+
+  it('agrega los objetivos y el aviso del piso a los umbrales', () => {
+    const migrado = migrar(expedienteV1);
+    expect(migrado.configuracion.umbrales).toMatchObject({
+      aprobar: 70,
+      pisoMateria: 80,
+      objetivos: { a: 90, b: 80, c: 70 },
+      avisarPiso: true,
+    });
+    expect(migrado.configuracion.tema).toBe('oscuro');
+  });
+
+  it('parsear acepta un archivo de la versión 1 y lo deja en la versión actual', () => {
+    const importado = parsear(JSON.stringify(expedienteV1));
+    expect(importado.version).toBe(VERSION_ACTUAL);
+    expect(importado.materiasCursadas[0].evaluaciones).toEqual([]);
   });
 });
 

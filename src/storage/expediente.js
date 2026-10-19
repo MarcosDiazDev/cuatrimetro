@@ -1,11 +1,30 @@
-export const VERSION_ACTUAL = 1;
+export const VERSION_ACTUAL = 2;
 
 /**
  * Migraciones de formato: la clave es la versión de origen y la función
- * devuelve los datos en la versión siguiente. Hoy no hay ninguna porque
- * estamos en la versión 1.
+ * devuelve los datos en la versión siguiente. La versión 2 agrega las
+ * evaluaciones y la plantilla de puntuación a cada cursada, y los objetivos
+ * y el aviso del piso a la configuración.
  */
-export const MIGRACIONES = {};
+export const MIGRACIONES = {
+  1: (datos) => ({
+    ...datos,
+    version: 2,
+    materiasCursadas: (datos.materiasCursadas ?? []).map((materia) => ({
+      ...materia,
+      plantilla: null,
+      evaluaciones: [],
+    })),
+    configuracion: {
+      ...datos.configuracion,
+      umbrales: {
+        ...datos.configuracion?.umbrales,
+        objetivos: { a: 90, b: 80, c: 70 },
+        avisarPiso: true,
+      },
+    },
+  }),
+};
 
 /** Expediente vacío con la configuración por defecto. */
 export function crearExpedienteVacio() {
@@ -13,7 +32,14 @@ export function crearExpedienteVacio() {
     version: VERSION_ACTUAL,
     materiasCursadas: [],
     configuracion: {
-      umbrales: { aprobar: 70, notify: 88, gpaBeca: 3.8, pisoMateria: 80 },
+      umbrales: {
+        aprobar: 70,
+        notify: 88,
+        gpaBeca: 3.8,
+        pisoMateria: 80,
+        objetivos: { a: 90, b: 80, c: 70 },
+        avisarPiso: true,
+      },
       tema: 'oscuro',
     },
   };
@@ -49,6 +75,41 @@ export function migrar(datos, migraciones = MIGRACIONES, versionActual = VERSION
   return actual;
 }
 
+/** Comprueba la forma mínima de una evaluación; lanza un error claro si está mal. */
+function validarEvaluacion(evaluacion, indice) {
+  const donde = `evaluaciones[${indice}]`;
+  if (evaluacion === null || typeof evaluacion !== 'object' || Array.isArray(evaluacion)) {
+    throw new Error(`${donde} debe ser un objeto`);
+  }
+  if (!Number.isInteger(evaluacion.periodo) || evaluacion.periodo < 1 || evaluacion.periodo > 3) {
+    throw new Error(`${donde}.periodo debe ser 1, 2 o 3`);
+  }
+  const { posibles, obtenidos } = evaluacion;
+  if (typeof posibles !== 'number' || Number.isNaN(posibles) || posibles <= 0) {
+    throw new Error(`${donde}.posibles debe ser un número mayor que 0`);
+  }
+  if (typeof obtenidos !== 'number' || Number.isNaN(obtenidos) || obtenidos < 0) {
+    throw new Error(`${donde}.obtenidos debe ser un número de 0 en adelante`);
+  }
+  if (obtenidos > posibles) {
+    throw new Error(`${donde}.obtenidos no puede pasar de posibles`);
+  }
+}
+
+/** Comprueba la forma mínima de una plantilla de puntuación, si la cursada trae una. */
+function validarPlantilla(plantilla) {
+  if (plantilla === null || plantilla === undefined) return;
+  if (typeof plantilla !== 'object' || Array.isArray(plantilla)) {
+    throw new Error('plantilla debe ser un objeto o null');
+  }
+  for (const campo of ['parciales', 'final', 'otros']) {
+    const valor = plantilla[campo];
+    if (valor !== undefined && (typeof valor !== 'number' || Number.isNaN(valor) || valor < 0)) {
+      throw new Error(`plantilla.${campo} debe ser un número de 0 en adelante`);
+    }
+  }
+}
+
 /** Comprueba la forma mínima del expediente; devuelve los mismos datos o lanza un error. */
 export function validar(datos) {
   if (datos === null || typeof datos !== 'object' || Array.isArray(datos)) {
@@ -57,6 +118,14 @@ export function validar(datos) {
   if (!Array.isArray(datos.materiasCursadas)) {
     throw new Error('materiasCursadas debe ser una lista');
   }
+  datos.materiasCursadas.forEach((materia, indice) => {
+    validarPlantilla(materia?.plantilla);
+    if (materia?.evaluaciones === undefined) return;
+    if (!Array.isArray(materia.evaluaciones)) {
+      throw new Error(`materiasCursadas[${indice}].evaluaciones debe ser una lista`);
+    }
+    materia.evaluaciones.forEach((evaluacion, i) => validarEvaluacion(evaluacion, i));
+  });
   if (
     datos.configuracion === null ||
     typeof datos.configuracion !== 'object' ||

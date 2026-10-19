@@ -73,6 +73,8 @@ describe('expedienteReducer', () => {
       notify: 85,
       gpaBeca: 3.8,
       pisoMateria: 80,
+      objetivos: { a: 90, b: 80, c: 70 },
+      avisarPiso: true,
     });
   });
 
