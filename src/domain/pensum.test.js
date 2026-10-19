@@ -5,6 +5,7 @@ import {
   indicePorCodigo,
   pensumPorCuatrimestre,
   resumenCreditos,
+  resumenCuatrimestre,
 } from './pensum.js';
 
 const { materias } = pensum;
@@ -132,5 +133,16 @@ describe('pensum (helpers)', () => {
       materias,
     );
     expect(resumen).toEqual({ aprobados: 5, enCurso: 4, total: 150, porcentaje: 3 });
+  });
+
+  it('resume el avance de cada cuatrimestre por materias cursadas', () => {
+    const grupos = pensumPorCuatrimestre(materias);
+    const cuatrimestre1 = grupos.find((g) => g.cuatrimestre === 1);
+    expect(
+      resumenCuatrimestre(1, cuatrimestre1.materias, [
+        { codigo: 'MAT-001', estado: 'aprobada' },
+        { codigo: 'TDS-001', estado: 'en curso' },
+      ]),
+    ).toEqual({ cuatrimestre: 1, aprobados: 5, enCurso: 4, total: 24 });
   });
 });

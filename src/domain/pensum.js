@@ -85,3 +85,23 @@ export function resumenCreditos(materiasCursadas, materias) {
   const porcentaje = total === 0 ? 0 : Math.round((aprobados / total) * 100);
   return { aprobados, enCurso, total, porcentaje };
 }
+
+/**
+ * Resumen del avance dentro de un cuatrimestre concreto.
+ * @param {number} cuatrimestre
+ * @param {object[]} materiasDelGrupo
+ * @param {object[]} materiasCursadas
+ * @returns {{ aprobados: number, enCurso: number, total: number }}
+ */
+export function resumenCuatrimestre(cuatrimestre, materiasDelGrupo, materiasCursadas) {
+  const cursadas = new Map(materiasCursadas.map((m) => [m.codigo, m]));
+  let aprobados = 0;
+  let enCurso = 0;
+  for (const materia of materiasDelGrupo) {
+    const cursada = cursadas.get(materia.codigo);
+    if (cursada?.estado === ESTADOS.APROBADA) aprobados += materia.creditos;
+    else if (cursada?.estado === ESTADOS.EN_CURSO) enCurso += materia.creditos;
+  }
+  const total = materiasDelGrupo.reduce((suma, m) => suma + m.creditos, 0);
+  return { cuatrimestre, aprobados, enCurso, total };
+}
