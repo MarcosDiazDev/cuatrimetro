@@ -54,12 +54,81 @@ describe('expedienteReducer', () => {
     expect(siguiente.materiasCursadas).toEqual([{ codigo: 'MAT-001' }]);
   });
 
+  it('agrega una evaluación a la materia sin tocar las demás', () => {
+    const estado = conMaterias(
+      { codigo: 'TDS-002', evaluaciones: [] },
+      { codigo: 'MAT-001', evaluaciones: [] },
+    );
+    const evaluacion = { id: 'e1', periodo: 1, tipo: 'parcial', posibles: 30, obtenidos: 20 };
+    const siguiente = expedienteReducer(estado, {
+      tipo: ACCIONES.AGREGAR_EVALUACION,
+      codigo: 'TDS-002',
+      evaluacion,
+    });
+    expect(siguiente.materiasCursadas[0].evaluaciones).toEqual([evaluacion]);
+    expect(siguiente.materiasCursadas[1].evaluaciones).toEqual([]);
+    expect(estado.materiasCursadas[0].evaluaciones).toEqual([]);
+  });
+
+  it('agrega la primera evaluación aunque la materia todavía no tenga la lista', () => {
+    const estado = conMaterias({ codigo: 'TDS-002' });
+    const evaluacion = { id: 'e1', periodo: 1, posibles: 30, obtenidos: 20 };
+    const siguiente = expedienteReducer(estado, {
+      tipo: ACCIONES.AGREGAR_EVALUACION,
+      codigo: 'TDS-002',
+      evaluacion,
+    });
+    expect(siguiente.materiasCursadas[0].evaluaciones).toEqual([evaluacion]);
+  });
+
+  it('quita una evaluación por su identificador', () => {
+    const estado = conMaterias({
+      codigo: 'TDS-002',
+      evaluaciones: [
+        { id: 'e1', periodo: 1, posibles: 30, obtenidos: 20 },
+        { id: 'e2', periodo: 2, posibles: 30, obtenidos: 25 },
+      ],
+    });
+    const siguiente = expedienteReducer(estado, {
+      tipo: ACCIONES.QUITAR_EVALUACION,
+      codigo: 'TDS-002',
+      evaluacionId: 'e1',
+    });
+    expect(siguiente.materiasCursadas[0].evaluaciones).toEqual([
+      { id: 'e2', periodo: 2, posibles: 30, obtenidos: 25 },
+    ]);
+  });
+
+  it('actualiza la plantilla de una materia', () => {
+    const estado = conMaterias({ codigo: 'TDS-002', plantilla: null });
+    const siguiente = expedienteReducer(estado, {
+      tipo: ACCIONES.ACTUALIZAR_PLANTILLA,
+      codigo: 'TDS-002',
+      plantilla: { parciales: 20, final: 30, otros: 50 },
+    });
+    expect(siguiente.materiasCursadas[0].plantilla).toEqual({
+      parciales: 20,
+      final: 30,
+      otros: 50,
+    });
+    expect(estado.materiasCursadas[0].plantilla).toBeNull();
+  });
+
   it('exige un código en las acciones de materias', () => {
     expect(() =>
       expedienteReducer(crearExpedienteVacio(), { tipo: ACCIONES.MARCAR_MATERIA, materia: {} }),
     ).toThrow(/código/);
     expect(() =>
       expedienteReducer(crearExpedienteVacio(), { tipo: ACCIONES.QUITAR_MATERIA }),
+    ).toThrow(/código/);
+    expect(() =>
+      expedienteReducer(crearExpedienteVacio(), { tipo: ACCIONES.AGREGAR_EVALUACION }),
+    ).toThrow(/código/);
+    expect(() =>
+      expedienteReducer(crearExpedienteVacio(), { tipo: ACCIONES.QUITAR_EVALUACION }),
+    ).toThrow(/código/);
+    expect(() =>
+      expedienteReducer(crearExpedienteVacio(), { tipo: ACCIONES.ACTUALIZAR_PLANTILLA }),
     ).toThrow(/código/);
   });
 

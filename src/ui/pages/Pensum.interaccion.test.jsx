@@ -195,6 +195,111 @@ describe('marcar una materia desde la pantalla del pensum', () => {
   });
 });
 
+describe('registrar las notas por periodo', () => {
+  /** Un expediente con una materia ya marcada en curso y sin evaluaciones. */
+  function montarConCursada() {
+    const almacen = almacenFalso();
+    almacen.setItem(
+      CLAVE,
+      serializar({
+        ...crearExpedienteVacio(),
+        materiasCursadas: [
+          {
+            codigo: 'TDS-001',
+            estado: 'en curso',
+            notaFinal: null,
+            cuatrimestreCursado: '2026-1',
+            dificultad: null,
+            plantilla: null,
+            evaluaciones: [],
+          },
+        ],
+      }),
+    );
+    return montar(almacen);
+  }
+
+  it('registra un parcial de 20 de 30 y muestra el techo y lo que queda', async () => {
+    const { almacen, usuario } = montarConCursada();
+
+    await abrir(usuario, 'Introducción a la elaboración de Algoritmos');
+    expect(screen.getByRole('heading', { name: 'Notas por periodo' })).toBeTruthy();
+    expect(screen.getByText(/Asegurados 0 de 100/)).toBeTruthy();
+
+    await usuario.selectOptions(screen.getByLabelText('Tipo'), 'parcial');
+    await usuario.type(screen.getByLabelText('Nombre'), 'Parcial 1');
+    await usuario.type(screen.getByLabelText('Puntos posibles'), '30');
+    await usuario.type(screen.getByLabelText('Puntos obtenidos'), '20');
+    await usuario.click(screen.getByRole('button', { name: 'Agregar evaluación' }));
+
+    expect(screen.getByText(/Asegurados 20 de 100/)).toBeTruthy();
+    expect(screen.getByText(/quedan 70/)).toBeTruthy();
+    expect(screen.getByText(/techo 90/)).toBeTruthy();
+    expect(screen.getByText('Parcial 1')).toBeTruthy();
+    expect(screen.getByText('20 / 30')).toBeTruthy();
+
+    const guardado = JSON.parse(almacen.getItem(CLAVE));
+    expect(guardado.materiasCursadas[0].evaluaciones).toEqual([
+      expect.objectContaining({
+        periodo: 1,
+        tipo: 'parcial',
+        nombre: 'Parcial 1',
+        posibles: 30,
+        obtenidos: 20,
+      }),
+    ]);
+  });
+
+  it('valida la evaluación antes de guardarla y cambia de periodo', async () => {
+    const { usuario } = montarConCursada();
+    await abrir(usuario, 'Introducción a la elaboración de Algoritmos');
+
+    await usuario.click(screen.getByRole('button', { name: 'Agregar evaluación' }));
+    expect(screen.getByText('Elige el tipo de evaluación')).toBeTruthy();
+
+    await usuario.click(screen.getByRole('button', { name: 'Periodo 2' }));
+    expect(screen.getByText('Sin evaluaciones en este periodo.')).toBeTruthy();
+  });
+
+  it('quita una evaluación registrada', async () => {
+    const { almacen, usuario } = montarConCursada();
+    await abrir(usuario, 'Introducción a la elaboración de Algoritmos');
+    await usuario.selectOptions(screen.getByLabelText('Tipo'), 'parcial');
+    await usuario.type(screen.getByLabelText('Nombre'), 'Parcial 1');
+    await usuario.type(screen.getByLabelText('Puntos posibles'), '30');
+    await usuario.type(screen.getByLabelText('Puntos obtenidos'), '20');
+    await usuario.click(screen.getByRole('button', { name: 'Agregar evaluación' }));
+
+    await usuario.click(screen.getByRole('button', { name: 'Quitar Parcial 1' }));
+
+    expect(screen.getByText('Sin evaluaciones en este periodo.')).toBeTruthy();
+    expect(screen.getByText(/Asegurados 0 de 100/)).toBeTruthy();
+    expect(JSON.parse(almacen.getItem(CLAVE)).materiasCursadas[0].evaluaciones).toEqual([]);
+  });
+
+  it('guarda una plantilla que sume 100 y rechaza la que no', async () => {
+    const { almacen, usuario } = montarConCursada();
+    await abrir(usuario, 'Introducción a la elaboración de Algoritmos');
+
+    const parciales = screen.getByLabelText('Parciales');
+    await usuario.clear(parciales);
+    await usuario.type(parciales, '20');
+    await usuario.click(screen.getByRole('button', { name: 'Guardar plantilla' }));
+    expect(screen.getByRole('alert').textContent).toMatch('sumar 100');
+
+    const final = screen.getByLabelText('Final');
+    await usuario.clear(final);
+    await usuario.type(final, '40');
+    await usuario.click(screen.getByRole('button', { name: 'Guardar plantilla' }));
+
+    expect(JSON.parse(almacen.getItem(CLAVE)).materiasCursadas[0].plantilla).toEqual({
+      parciales: 20,
+      final: 40,
+      otros: 40,
+    });
+  });
+});
+
 describe('exportar e importar el expediente', () => {
   let blobDescargado;
   let enlaceDescargado;

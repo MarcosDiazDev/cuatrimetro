@@ -18,6 +18,123 @@ export const PLANTILLA_POR_DEFECTO = Object.freeze({
 /** Niveles del semáforo, de mejor a peor; `sin-datos` es antes de la primera nota. */
 export const NIVELES_SEMAFORO = Object.freeze(['sin-datos', 'verde', 'amarillo', 'rojo']);
 
+/** Tipos de evaluación que se pueden registrar, con su etiqueta. */
+export const TIPOS_EVALUACION = Object.freeze([
+  { valor: 'parcial', etiqueta: 'Parcial' },
+  { valor: 'final', etiqueta: 'Final' },
+  { valor: 'proyecto', etiqueta: 'Proyecto' },
+  { valor: 'asignación', etiqueta: 'Asignación' },
+  { valor: 'práctica', etiqueta: 'Práctica' },
+]);
+
+/** Periodos del cuatrimestre (1 a 3). */
+export const PERIODOS = Object.freeze([1, 2, 3]);
+
+/** Convierte lo que escribe el usuario en número; vacío es null y lo inválido es NaN. */
+function leerNumero(valor) {
+  if (valor === null || valor === undefined) return null;
+  if (typeof valor === 'string' && valor.trim() === '') return null;
+  return Number(valor);
+}
+
+/** Evaluaciones registradas en un periodo concreto. */
+export function evaluacionesPorPeriodo(evaluaciones = [], periodo) {
+  return evaluaciones.filter((evaluacion) => evaluacion.periodo === periodo);
+}
+
+/** Formulario de evaluación vacío. */
+export function formularioEvaluacionInicial() {
+  return { tipo: '', nombre: '', posibles: '', obtenidos: '', fecha: '' };
+}
+
+/**
+ * Revisa el formulario de una evaluación.
+ * @param {{ tipo?: string, nombre?: string, posibles?: number | string | null, obtenidos?: number | string | null, fecha?: string }} formulario
+ * @returns {{ valida: boolean, errores: Record<string, string> }}
+ */
+export function validarEvaluacion(formulario) {
+  const errores = {};
+
+  if (!TIPOS_EVALUACION.some((tipo) => tipo.valor === formulario.tipo)) {
+    errores.tipo = 'Elige el tipo de evaluación';
+  }
+  if (String(formulario.nombre ?? '').trim() === '') {
+    errores.nombre = 'Escribe el nombre de la evaluación';
+  }
+
+  const posibles = leerNumero(formulario.posibles);
+  if (posibles === null) {
+    errores.posibles = 'Escribe los puntos posibles';
+  } else if (Number.isNaN(posibles) || posibles <= 0) {
+    errores.posibles = 'Los puntos posibles deben ser mayores que 0';
+  }
+
+  const obtenidos = leerNumero(formulario.obtenidos);
+  if (obtenidos === null) {
+    errores.obtenidos = 'Escribe los puntos obtenidos';
+  } else if (Number.isNaN(obtenidos) || obtenidos < 0) {
+    errores.obtenidos = 'Los puntos obtenidos no pueden ser negativos';
+  } else if (!Number.isNaN(posibles) && obtenidos > posibles) {
+    errores.obtenidos = 'Los puntos obtenidos no pueden pasar de los posibles';
+  }
+
+  if (formulario.fecha && !/^\d{4}-\d{2}-\d{2}$/.test(formulario.fecha)) {
+    errores.fecha = 'La fecha debe tener la forma AAAA-MM-DD';
+  }
+
+  return { valida: Object.keys(errores).length === 0, errores };
+}
+
+/** Convierte el formulario, ya validado, en una evaluación guardable. */
+export function construirEvaluacion(periodo, formulario, id) {
+  return {
+    id,
+    periodo,
+    tipo: formulario.tipo,
+    nombre: formulario.nombre.trim(),
+    posibles: Number(formulario.posibles),
+    obtenidos: Number(formulario.obtenidos),
+    fecha: formulario.fecha === '' ? null : formulario.fecha,
+  };
+}
+
+/**
+ * Revisa una plantilla editada: cada parte no puede ser negativa y el total
+ * tiene que sumar los 100 puntos de la materia.
+ * @param {{ parciales?: number | string, final?: number | string, otros?: number | string }} formulario
+ * @returns {{ valida: boolean, errores: Record<string, string> }}
+ */
+export function validarPlantilla(formulario) {
+  const errores = {};
+  let total = 0;
+  let suma = true;
+
+  for (const campo of ['parciales', 'final', 'otros']) {
+    const valor = leerNumero(formulario[campo]);
+    if (valor === null || Number.isNaN(valor) || valor < 0) {
+      errores[campo] = 'Escribe un número de 0 en adelante';
+      suma = false;
+    } else {
+      total += valor;
+    }
+  }
+
+  if (suma && total !== 100) {
+    errores.total = 'La plantilla debe sumar 100 puntos';
+  }
+
+  return { valida: Object.keys(errores).length === 0, errores };
+}
+
+/** Convierte una plantilla validada en números guardables. */
+export function construirPlantilla(formulario) {
+  return {
+    parciales: Number(formulario.parciales),
+    final: Number(formulario.final),
+    otros: Number(formulario.otros),
+  };
+}
+
 /** Copia de la plantilla por defecto, para no compartir el objeto congelado. */
 export function plantillaPorDefecto() {
   return { ...PLANTILLA_POR_DEFECTO };
