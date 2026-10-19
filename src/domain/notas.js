@@ -1,0 +1,134 @@
+/**
+ * Cálculos de notas por periodo: cuántos puntos ya están asegurados, cuánto
+ * queda por jugar, hasta dónde se puede llegar (techo) y cuánto hace falta
+ * para cada objetivo. Funciones puras, sin React.
+ *
+ * La plantilla de puntuación reparte los 100 puntos de la materia en
+ * parciales, final y otros (asignaciones, prácticas, proyectos). Por defecto
+ * es 30/30/40 y se puede editar por materia.
+ */
+
+/** Plantilla de puntuación por defecto: 100 puntos repartidos 30/30/40. */
+export const PLANTILLA_POR_DEFECTO = Object.freeze({
+  parciales: 30,
+  final: 30,
+  otros: 40,
+});
+
+/** Niveles del semáforo, de mejor a peor; `sin-datos` es antes de la primera nota. */
+export const NIVELES_SEMAFORO = Object.freeze(['sin-datos', 'verde', 'amarillo', 'rojo']);
+
+/** Copia de la plantilla por defecto, para no compartir el objeto congelado. */
+export function plantillaPorDefecto() {
+  return { ...PLANTILLA_POR_DEFECTO };
+}
+
+/**
+ * Completa una plantilla con los valores por defecto que le falten.
+ * Un valor nulo o ausente usa el de la plantilla por defecto.
+ * @param {{ parciales?: number, final?: number, otros?: number } | null} [plantilla]
+ */
+export function plantillaCompleta(plantilla) {
+  return { ...PLANTILLA_POR_DEFECTO, ...(plantilla ?? {}) };
+}
+
+/** Puntos totales de una plantilla (100 con la de por defecto). */
+export function puntosPlantilla(plantilla) {
+  const { parciales, final, otros } = plantillaCompleta(plantilla);
+  return parciales + final + otros;
+}
+
+/** Suma de los puntos ya obtenidos en las evaluaciones registradas. */
+export function puntosAsegurados(evaluaciones = []) {
+  return evaluaciones.reduce((total, evaluacion) => total + evaluacion.obtenidos, 0);
+}
+
+/** Suma de los puntos posibles de las evaluaciones ya registradas. */
+export function puntosEvaluados(evaluaciones = []) {
+  return evaluaciones.reduce((total, evaluacion) => total + evaluacion.posibles, 0);
+}
+
+/**
+ * Puntos que todavía se pueden ganar: el total de la plantilla menos lo que
+ * ya se evaluó. Nunca baja de 0.
+ * @param {object | null} plantilla
+ * @param {Array<object>} [evaluaciones]
+ */
+export function puntosRestantes(plantilla, evaluaciones = []) {
+  return Math.max(0, puntosPlantilla(plantilla) - puntosEvaluados(evaluaciones));
+}
+
+/** Hasta dónde se puede llegar: los puntos asegurados más los que quedan. */
+export function techo(asegurados, restantes) {
+  return asegurados + restantes;
+}
+
+/**
+ * Puntos que hacen falta de los que quedan para alcanzar un objetivo.
+ * Devuelve 0 si ya está asegurado y null si el techo no llega al objetivo.
+ */
+export function necesarioPara(asegurados, restantes, objetivo) {
+  const falta = objetivo - asegurados;
+  if (falta <= 0) return 0;
+  return falta <= restantes ? falta : null;
+}
+
+/** Si con el techo actual todavía se puede llegar al objetivo. */
+export function alcanza(asegurados, restantes, objetivo) {
+  return techo(asegurados, restantes) >= objetivo;
+}
+
+/**
+ * Nota actual según lo evaluado: porcentaje obtenido de los puntos ya jugados.
+ * Es null mientras no se haya evaluado nada.
+ */
+export function notaActual(asegurados, evaluados) {
+  if (evaluados <= 0) return null;
+  return (asegurados / evaluados) * 100;
+}
+
+/**
+ * Nivel del semáforo de una nota frente al piso personal y al umbral de
+ * aprobación: verde en el piso o más, amarillo si ya se aprueba, rojo si no.
+ * Sin nota todavía devuelve `sin-datos`.
+ * @param {number | null} nota
+ * @param {{ piso?: number, aprobar?: number }} [opciones]
+ * @returns {'sin-datos' | 'verde' | 'amarillo' | 'rojo'}
+ */
+export function semáforo(nota, { piso = 80, aprobar = 70 } = {}) {
+  if (nota === null || nota === undefined || Number.isNaN(nota)) return 'sin-datos';
+  if (nota >= piso) return 'verde';
+  if (nota >= aprobar) return 'amarillo';
+  return 'rojo';
+}
+
+/**
+ * Resumen completo de una materia a partir de su plantilla y sus evaluaciones.
+ * @param {object | null} plantilla
+ * @param {Array<object>} [evaluaciones]
+ * @param {{ a?: number, b?: number, c?: number }} [objetivos]
+ */
+export function resumenMateria(plantilla, evaluaciones = [], objetivos = { a: 90, b: 80, c: 70 }) {
+  const asegurados = puntosAsegurados(evaluaciones);
+  const evaluados = puntosEvaluados(evaluaciones);
+  const restantes = puntosRestantes(plantilla, evaluaciones);
+  const nota = notaActual(asegurados, evaluados);
+  const porObjetivo = Object.fromEntries(
+    Object.entries(objetivos).map(([clave, objetivo]) => [
+      clave,
+      {
+        objetivo,
+        necesario: necesarioPara(asegurados, restantes, objetivo),
+        alcanza: alcanza(asegurados, restantes, objetivo),
+      },
+    ]),
+  );
+  return {
+    asegurados,
+    evaluados,
+    restantes,
+    techo: techo(asegurados, restantes),
+    nota,
+    objetivos: porObjetivo,
+  };
+}
