@@ -8,6 +8,7 @@ import {
   gpa,
   materiasCalificadas,
   promedioBase100,
+  puntosGpa,
   resumenAcumulado,
   resumenCuatrimestres,
   resumenNotify,
@@ -144,6 +145,22 @@ describe('gpa', () => {
   });
 });
 
+describe('puntosGpa', () => {
+  it('suma los puntos de la letra por créditos', () => {
+    const calificadas = [
+      { nota: 95, creditos: 4 },
+      { nota: 85, creditos: 1 },
+      { nota: 60, creditos: 3 },
+    ];
+
+    expect(puntosGpa(calificadas)).toBe(19);
+  });
+
+  it('sin materias calificadas devuelve 0', () => {
+    expect(puntosGpa([])).toBe(0);
+  });
+});
+
 describe('agruparPorCuatrimestre', () => {
   it('agrupa por cuatrimestre cursado y los ordena', () => {
     const calificadas = materiasCalificadas(
@@ -238,6 +255,7 @@ describe('resumenAcumulado', () => {
     const acumulado = resumenAcumulado(CURSADAS, MATERIAS);
 
     expect(acumulado.creditos).toBe(39);
+    expect(acumulado.puntos).toBe(146);
     expect(Number(acumulado.gpa.toFixed(2))).toBe(3.74);
     expect(Number(acumulado.promedio.toFixed(1))).toBe(95.3);
   });
@@ -255,6 +273,7 @@ describe('resumenAcumulado', () => {
   it('sin materias calificadas devuelve ceros y null', () => {
     expect(resumenAcumulado([], MATERIAS)).toEqual({
       creditos: 0,
+      puntos: 0,
       promedio: null,
       gpa: null,
     });

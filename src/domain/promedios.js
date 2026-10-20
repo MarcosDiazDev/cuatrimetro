@@ -67,6 +67,15 @@ export function gpa(calificadas = []) {
 }
 
 /**
+ * Puntos de GPA acumulados: la suma de los puntos de la letra de cada materia
+ * por sus créditos. Es la materia prima del GPA y del guardián de la beca.
+ * @param {Array<{ nota: number, creditos: number }>} calificadas
+ */
+export function puntosGpa(calificadas = []) {
+  return acumular(calificadas, (materia) => escalaLetra(materia.nota).puntos).suma;
+}
+
+/**
  * Agrupa las materias calificadas por el cuatrimestre en que se cursaron,
  * en orden cronológico.
  * @param {Array<{ cuatrimestre: string, creditos: number, nota: number }>} calificadas
@@ -140,12 +149,13 @@ export function resumenNotify(resumenes = [], { maximo = MAXIMO_NOTIFY } = {}) {
  * Promedio y GPA acumulados de toda la carrera.
  * @param {object[]} cursadas
  * @param {object[]} materias pensum
- * @returns {{ creditos: number, promedio: number | null, gpa: number | null }}
+ * @returns {{ creditos: number, puntos: number, promedio: number | null, gpa: number | null }}
  */
 export function resumenAcumulado(cursadas = [], materias = []) {
   const calificadas = materiasCalificadas(cursadas, materias);
   return {
     creditos: calificadas.reduce((total, materia) => total + materia.creditos, 0),
+    puntos: puntosGpa(calificadas),
     promedio: promedioBase100(calificadas),
     gpa: gpa(calificadas),
   };
