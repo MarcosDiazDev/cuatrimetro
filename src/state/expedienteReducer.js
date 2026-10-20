@@ -9,6 +9,7 @@ export const ACCIONES = {
   QUITAR_EVALUACION: 'QUITAR_EVALUACION',
   ACTUALIZAR_PLANTILLA: 'ACTUALIZAR_PLANTILLA',
   ACTUALIZAR_UMBRALES: 'ACTUALIZAR_UMBRALES',
+  ACTUALIZAR_PASANTIA: 'ACTUALIZAR_PASANTIA',
   ACTUALIZAR_TEMA: 'ACTUALIZAR_TEMA',
   REEMPLAZAR_EXPEDIENTE: 'REEMPLAZAR_EXPEDIENTE',
   REINICIAR: 'REINICIAR',
@@ -102,6 +103,16 @@ export function expedienteReducer(estado, accion) {
           umbrales: { ...estado.configuracion.umbrales, ...accion.umbrales },
         },
       };
+    case ACCIONES.ACTUALIZAR_PASANTIA: {
+      const horas = accion.horas;
+      if (typeof horas !== 'number' || Number.isNaN(horas) || horas < 0) {
+        throw new Error('Las horas de pasantía deben ser un número de 0 en adelante');
+      }
+      return {
+        ...estado,
+        configuracion: { ...estado.configuracion, pasantiaHorasAcumuladas: horas },
+      };
+    }
     case ACCIONES.ACTUALIZAR_TEMA:
       return {
         ...estado,

@@ -380,6 +380,21 @@ describe('semáforo y piso personal', () => {
   });
 });
 
+describe('proyección y selección de materias', () => {
+  it('muestra el avance y las materias disponibles en la pantalla', async () => {
+    const { usuario } = montar();
+    const toggle = screen.getByRole('button', { name: /Proyección y selección/ });
+    expect(toggle.textContent).toMatch('0/150');
+
+    await usuario.click(toggle);
+
+    expect(screen.getByRole('progressbar', { name: 'Créditos aprobados' })).toBeTruthy();
+    const disponibles = screen.getByRole('region', { name: 'Materias disponibles' });
+    expect(within(disponibles).getByText('TI-101')).toBeTruthy();
+    expect(within(disponibles).getByText('TDS-001')).toBeTruthy();
+  });
+});
+
 describe('exportar e importar el expediente', () => {
   let blobDescargado;
   let enlaceDescargado;
