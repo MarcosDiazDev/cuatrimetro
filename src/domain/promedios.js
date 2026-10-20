@@ -8,6 +8,12 @@ import { estadoLlevaNota } from './cursada.js';
 import { escalaLetra } from './escala.js';
 import { indicePorCodigo } from './pensum.js';
 
+/** Promedio por debajo del cual un cuatrimestre genera un notify. */
+export const UMBRAL_NOTIFY = 88;
+
+/** Cantidad de notify con la que se pierde la beca. */
+export const MAXIMO_NOTIFY = 3;
+
 /** Suma créditos y el valor ponderado de cada materia calificada. */
 function acumular(materias, valorDe) {
   let creditos = 0;
@@ -77,20 +83,57 @@ export function agruparPorCuatrimestre(calificadas = []) {
 }
 
 /**
- * Promedio y GPA de cada cuatrimestre cursado.
+ * Si un promedio de cuatrimestre genera notify. Sin promedio no hay notify.
+ * @param {number | null} promedio
+ * @param {number} [umbral]
+ */
+export function esNotify(promedio, umbral = UMBRAL_NOTIFY) {
+  return promedio !== null && promedio !== undefined && promedio < umbral;
+}
+
+/**
+ * Promedio y GPA de cada cuatrimestre cursado, con su indicador de notify.
  * @param {object[]} cursadas
  * @param {object[]} materias pensum
- * @returns {Array<{ cuatrimestre: string, creditos: number, promedio: number | null, gpa: number | null }>}
+ * @param {{ umbralNotify?: number }} [opciones]
+ * @returns {Array<{ cuatrimestre: string, creditos: number, promedio: number | null, gpa: number | null, notify: boolean }>}
  */
-export function resumenCuatrimestres(cursadas = [], materias = []) {
+export function resumenCuatrimestres(
+  cursadas = [],
+  materias = [],
+  { umbralNotify = UMBRAL_NOTIFY } = {},
+) {
   return agruparPorCuatrimestre(materiasCalificadas(cursadas, materias)).map(
-    ({ cuatrimestre, materias: delCuatrimestre }) => ({
-      cuatrimestre,
-      creditos: delCuatrimestre.reduce((total, materia) => total + materia.creditos, 0),
-      promedio: promedioBase100(delCuatrimestre),
-      gpa: gpa(delCuatrimestre),
-    }),
+    ({ cuatrimestre, materias: delCuatrimestre }) => {
+      const promedio = promedioBase100(delCuatrimestre);
+      return {
+        cuatrimestre,
+        creditos: delCuatrimestre.reduce((total, materia) => total + materia.creditos, 0),
+        promedio,
+        gpa: gpa(delCuatrimestre),
+        notify: esNotify(promedio, umbralNotify),
+      };
+    },
   );
+}
+
+/**
+ * Cuenta los cuatrimestres que generaron notify.
+ * @param {Array<{ notify: boolean }>} resumenes
+ */
+export function contarNotify(resumenes = []) {
+  return resumenes.filter((resumen) => resumen.notify).length;
+}
+
+/**
+ * Contador de notify frente al máximo: cuántos van y si ya se perdió la beca.
+ * @param {Array<{ notify: boolean }>} resumenes
+ * @param {{ maximo?: number }} [opciones]
+ * @returns {{ cantidad: number, maximo: number, perdida: boolean }}
+ */
+export function resumenNotify(resumenes = [], { maximo = MAXIMO_NOTIFY } = {}) {
+  const cantidad = contarNotify(resumenes);
+  return { cantidad, maximo, perdida: cantidad >= maximo };
 }
 
 /**
@@ -109,13 +152,16 @@ export function resumenAcumulado(cursadas = [], materias = []) {
 }
 
 /**
- * Todo junto: el resumen por cuatrimestre y el acumulado.
+ * Todo junto: el resumen por cuatrimestre, el acumulado y el contador de notify.
  * @param {object[]} cursadas
  * @param {object[]} materias pensum
+ * @param {{ umbralNotify?: number, maximo?: number }} [opciones]
  */
-export function resumenPromedios(cursadas = [], materias = []) {
+export function resumenPromedios(cursadas = [], materias = [], opciones = {}) {
+  const porCuatrimestre = resumenCuatrimestres(cursadas, materias, opciones);
   return {
-    porCuatrimestre: resumenCuatrimestres(cursadas, materias),
+    porCuatrimestre,
     acumulado: resumenAcumulado(cursadas, materias),
+    notificaciones: resumenNotify(porCuatrimestre, opciones),
   };
 }
