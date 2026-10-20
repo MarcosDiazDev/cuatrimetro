@@ -1,11 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import {
+  MAXIMO_NOTIFY,
+  UMBRAL_NOTIFY,
   agruparPorCuatrimestre,
+  contarNotify,
+  esNotify,
   gpa,
   materiasCalificadas,
   promedioBase100,
   resumenAcumulado,
   resumenCuatrimestres,
+  resumenNotify,
   resumenPromedios,
 } from './promedios.js';
 
@@ -170,6 +175,62 @@ describe('resumenCuatrimestres', () => {
     expect(resumen[1].gpa).toBe(4);
     expect(resumen[1].promedio).toBeCloseTo(98.1, 5);
   });
+
+  it('marca notify en los cuatrimestres por debajo del umbral', () => {
+    const resumen = resumenCuatrimestres(CURSADAS, MATERIAS);
+
+    expect(resumen[0].notify).toBe(false);
+    expect(resumen[1].notify).toBe(false);
+  });
+
+  it('respeta un umbral de notify distinto', () => {
+    const resumen = resumenCuatrimestres(CURSADAS, MATERIAS, { umbralNotify: 96 });
+
+    expect(resumen[0].notify).toBe(true);
+    expect(resumen[1].notify).toBe(false);
+  });
+});
+
+describe('esNotify', () => {
+  it('marca los promedios por debajo del umbral', () => {
+    expect(esNotify(UMBRAL_NOTIFY - 0.1)).toBe(true);
+    expect(esNotify(UMBRAL_NOTIFY)).toBe(false);
+  });
+
+  it('sin promedio no genera notify', () => {
+    expect(esNotify(null)).toBe(false);
+  });
+
+  it('acepta un umbral propio', () => {
+    expect(esNotify(90, 95)).toBe(true);
+  });
+});
+
+describe('contarNotify / resumenNotify', () => {
+  const conNotify = (cuatrimestre, notify) => ({
+    cuatrimestre,
+    creditos: 4,
+    promedio: notify ? 80 : 95,
+    gpa: notify ? 2.5 : 3.5,
+    notify,
+  });
+
+  it('cuenta cuántos cuatrimestres generaron notify', () => {
+    expect(contarNotify(resumenCuatrimestres(CURSADAS, MATERIAS))).toBe(0);
+    expect(contarNotify([conNotify('2026-1', true), conNotify('2026-2', false)])).toBe(1);
+  });
+
+  it('lleva el contador frente al máximo de 3', () => {
+    expect(resumenNotify([])).toEqual({ cantidad: 0, maximo: MAXIMO_NOTIFY, perdida: false });
+    expect(resumenNotify([conNotify('a', true), conNotify('b', true)])).toEqual({
+      cantidad: 2,
+      maximo: 3,
+      perdida: false,
+    });
+    expect(
+      resumenNotify([conNotify('a', true), conNotify('b', true), conNotify('c', true)]).perdida,
+    ).toBe(true);
+  });
 });
 
 describe('resumenAcumulado', () => {
@@ -201,10 +262,20 @@ describe('resumenAcumulado', () => {
 });
 
 describe('resumenPromedios', () => {
-  it('junta el resumen por cuatrimestre y el acumulado', () => {
+  it('junta el resumen por cuatrimestre, el acumulado y el contador de notify', () => {
     const resumen = resumenPromedios(CURSADAS, MATERIAS);
 
     expect(resumen.porCuatrimestre).toEqual(resumenCuatrimestres(CURSADAS, MATERIAS));
     expect(resumen.acumulado).toEqual(resumenAcumulado(CURSADAS, MATERIAS));
+    expect(resumen.notificaciones).toEqual(resumenNotify(resumen.porCuatrimestre));
+  });
+
+  it('cuenta el notify de un cuatrimestre flojo', () => {
+    const cursadas = [aprobada('TI-101', 85, '2026-1')];
+
+    const resumen = resumenPromedios(cursadas, MATERIAS);
+
+    expect(resumen.porCuatrimestre[0].notify).toBe(true);
+    expect(resumen.notificaciones).toEqual({ cantidad: 1, maximo: MAXIMO_NOTIFY, perdida: false });
   });
 });
