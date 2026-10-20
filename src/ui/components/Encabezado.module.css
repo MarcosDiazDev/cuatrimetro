@@ -49,3 +49,14 @@
   text-transform: uppercase;
   color: var(--texto-suave);
 }
+
+.separador {
+  width: 1px;
+  height: 36px;
+  background: var(--borde-fuerte);
+  align-self: center;
+}
+
+.valorDestacado {
+  color: var(--aprobada);
+}

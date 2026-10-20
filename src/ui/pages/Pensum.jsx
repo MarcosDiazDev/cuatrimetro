@@ -6,6 +6,7 @@ import {
   resumenCreditos,
   resumenCuatrimestre,
 } from '../../domain/pensum.js';
+import { resumenPromedios } from '../../domain/promedios.js';
 import { descargar, importarExpediente, textoExportacion } from '../../storage/archivos.js';
 import { useExpediente } from '../../state/expedienteContext.js';
 import { ACCIONES } from '../../state/expedienteReducer.js';
@@ -15,6 +16,7 @@ import { Encabezado } from '../components/Encabezado.jsx';
 import { FranjaCuatrimestres } from '../components/FranjaCuatrimestres.jsx';
 import { idPanelCuatrimestre, idPestana } from '../components/idsCuatrimestre.js';
 import { PanelMateria } from '../components/PanelMateria.jsx';
+import { PanelPromedios } from '../components/PanelPromedios.jsx';
 import estilos from './Pensum.module.css';
 
 /** Pantalla principal: el pensum completo, cuatrimestre por cuatrimestre. */
@@ -32,6 +34,18 @@ export function Pensum() {
   const resumen = resumenCreditos(datos.materiasCursadas, materias);
   const resumenes = grupos.map((grupo) =>
     resumenCuatrimestre(grupo.cuatrimestre, grupo.materias, datos.materiasCursadas),
+  );
+
+  // Promedios de la Fase 4: acumulado, por cuatrimestre cursado y notify
+  const { configuracion } = datos;
+  const promediosTotales = resumenPromedios(datos.materiasCursadas, materias, {
+    umbralNotify: configuracion.umbrales?.notify,
+    maximo: 3,
+  });
+
+  // Índice de promedios por cuatrimestre cursado (ej. "2026-1") para enriquecer la franja
+  const promediosPorCuatCursado = new Map(
+    promediosTotales.porCuatrimestre.map((r) => [r.cuatrimestre, r]),
   );
 
   // Al abrir: el cuatrimestre con materias en curso; si no, el primero que
@@ -82,14 +96,48 @@ export function Pensum() {
     }
   };
 
+  // Para la franja: busca el cuatrimestre cursado más reciente de las materias
+  // del cuatrimestre del pensum (número), para enricher la chip con promedios.
+  // Como un cuatrimestre del pensum puede tener materias cursadas en distintos
+  // periodos, se elige el último periodo cursado de ese cuatrimestre.
+  const promedioInfoPorNumero = (numeroCuatrimestre) => {
+    // Materias del pensum en ese cuatrimestre
+    const grupo = grupos.find((g) => g.cuatrimestre === numeroCuatrimestre);
+    if (!grupo) return null;
+    const codigos = new Set(grupo.materias.map((m) => m.codigo));
+
+    // Cuatrimestres cursados que tienen al menos una materia de ese cuatrimestre del pensum
+    const cuatrimestresCursados = new Set();
+    for (const cursada of datos.materiasCursadas) {
+      if (codigos.has(cursada.codigo) && cursada.cuatrimestreCursado) {
+        cuatrimestresCursados.add(cursada.cuatrimestreCursado);
+      }
+    }
+    if (cuatrimestresCursados.size === 0) return null;
+
+    // Toma el más reciente (orden lexicográfico funciona con formato AAAA-N)
+    const ultimo = [...cuatrimestresCursados].sort().at(-1);
+    return promediosPorCuatCursado.get(ultimo) ?? null;
+  };
+
   return (
     <div className={estilos.pagina}>
-      <Encabezado carrera={carrera} resumen={resumen} />
+      <Encabezado
+        carrera={carrera}
+        resumen={resumen}
+        gpa={promediosTotales.acumulado.gpa}
+        promedio={promediosTotales.acumulado.promedio}
+      />
       <AccionesExpediente onExportar={exportar} onImportar={importar} error={errorImportacion} />
+      <PanelPromedios
+        resumenPromedios={promediosTotales}
+        umbralGpaBeca={configuracion.umbrales?.gpaBeca}
+      />
       <FranjaCuatrimestres
         cuatrimestres={grupos.map((grupo, i) => ({
           cuatrimestre: grupo.cuatrimestre,
           resumen: resumenes[i],
+          promedioInfo: promedioInfoPorNumero(grupo.cuatrimestre),
         }))}
         activo={activo}
         onElegir={setActivo}

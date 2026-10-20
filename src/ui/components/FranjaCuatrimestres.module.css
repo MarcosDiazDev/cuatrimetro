@@ -91,3 +91,37 @@
 .seleccionado .estadoChip {
   color: var(--acento);
 }
+
+/* Chip con notify */
+.chipNotify {
+  border-color: color-mix(in srgb, var(--amarillo) 50%, var(--borde));
+}
+
+.chipNotify:not(.seleccionado) {
+  background: color-mix(in srgb, var(--amarillo) 5%, var(--superficie));
+}
+
+.dotNotify {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--amarillo);
+  flex-shrink: 0;
+  box-shadow: 0 0 6px var(--amarillo);
+}
+
+/* Promedio y GPA en la chip */
+.promedioChip {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--texto-suave);
+  margin-top: 1px;
+}
+
+.seleccionado .promedioChip {
+  color: var(--acento);
+}
+
+.gpaChip {
+  opacity: 0.7;
+}

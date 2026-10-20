@@ -1,0 +1,481 @@
+/* ── Panel contenedor ─────────────────────────────────────── */
+.panel {
+  margin: 0 16px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--superficie);
+  overflow: hidden;
+}
+
+/* ── Cabecera / toggle ────────────────────────────────────── */
+.cabecera {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 12px 20px;
+  background: none;
+  border: none;
+  color: var(--texto);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+  flex-wrap: wrap;
+}
+
+.cabecera:hover {
+  background: color-mix(in srgb, var(--acento) 5%, var(--superficie));
+}
+
+.cabecera:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: -2px;
+}
+
+.tituloPanel {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+  flex-shrink: 0;
+}
+
+.chevron {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--texto-suave);
+  flex-shrink: 0;
+}
+
+/* ── Resumen rápido en la cabecera ───────────────────────── */
+.resumenRapido {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.sinDatos {
+  font-size: 12px;
+  color: var(--texto-suave);
+  font-style: italic;
+}
+
+.separadorRapido {
+  width: 1px;
+  height: 20px;
+  background: var(--borde);
+  flex-shrink: 0;
+}
+
+.metricaRapida {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  flex-shrink: 0;
+}
+
+.valorRapido {
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--acento);
+}
+
+.labelRapido {
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+.notifyActivo .valorRapido {
+  color: var(--amarillo);
+}
+
+.notifyPerdida .valorRapido {
+  color: var(--reprobada);
+}
+
+.becaOk .valorRapido {
+  color: var(--aprobada);
+}
+
+.becaRiesgo .valorRapido {
+  color: var(--reprobada);
+}
+
+/* ── Cuerpo expandible ───────────────────────────────────── */
+.cuerpo {
+  padding: 16px 20px 20px;
+  border-top: 1px solid var(--borde);
+}
+
+.msgSinDatos {
+  margin: 0;
+  font-size: 14px;
+  color: var(--texto-suave);
+  text-align: center;
+  padding: 24px 0;
+}
+
+.columnas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+}
+
+@media (max-width: 680px) {
+  .columnas {
+    grid-template-columns: 1fr;
+  }
+}
+
+.columna {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tituloColumna {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+  margin-bottom: 4px;
+}
+
+.tituloSim {
+  margin-top: 20px;
+}
+
+/* ── Tabla por cuatrimestre ──────────────────────────────── */
+.encabezadoTabla {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+  padding: 0 0 4px;
+  border-bottom: 1px solid var(--borde);
+}
+
+.filaCuat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--borde);
+  gap: 8px;
+}
+
+.filaCuatNotify {
+  background: color-mix(in srgb, var(--amarillo) 6%, transparent);
+  border-radius: 6px;
+  padding: 5px 8px;
+  margin: 0 -8px;
+}
+
+.labelCuat {
+  font-size: 12px;
+  font-family: var(--mono);
+  color: var(--texto-suave);
+}
+
+.valoresCuat {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.valorCuat {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--texto);
+}
+
+.sepCuat {
+  color: var(--borde-fuerte);
+  font-size: 12px;
+}
+
+.badgeNotify {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: color-mix(in srgb, var(--amarillo) 20%, var(--superficie-alta));
+  color: var(--amarillo);
+  border: 1px solid color-mix(in srgb, var(--amarillo) 40%, transparent);
+  border-radius: 4px;
+  padding: 1px 5px;
+  margin-left: 4px;
+}
+
+.filaAcumulado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0 2px;
+  gap: 8px;
+}
+
+.filaAcumulado .labelCuat {
+  font-weight: 700;
+  color: var(--texto);
+}
+
+.valorAcum {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--acento);
+}
+
+/* ── Bloque Notify ───────────────────────────────────────── */
+.bloqueNotify {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-chico);
+  background: var(--superficie-alta);
+}
+
+.bloqueNotify.notifyPerdida {
+  border-color: var(--reprobada);
+  background: color-mix(in srgb, var(--reprobada) 8%, var(--superficie-alta));
+}
+
+.puntoNotify {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.dotNotify {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--borde-fuerte);
+  background: var(--superficie);
+  flex-shrink: 0;
+}
+
+.dotActivo {
+  background: var(--amarillo);
+  border-color: var(--amarillo);
+}
+
+.textoNotify {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--texto);
+}
+
+.descNotify {
+  margin: 0;
+  font-size: 11px;
+  color: var(--texto-suave);
+  line-height: 1.5;
+}
+
+/* ── Guardián ────────────────────────────────────────────── */
+.guardianGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.guardianMetrica {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-chico);
+  background: var(--superficie-alta);
+}
+
+.guardianValor {
+  font-family: var(--mono);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--acento);
+}
+
+.guardianLabel {
+  font-size: 10px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+  margin-top: 2px;
+}
+
+.valorPositivo .guardianValor,
+.valorPositivo .simValor {
+  color: var(--aprobada);
+}
+
+.valorNegativo .guardianValor,
+.valorNegativo .simValor {
+  color: var(--reprobada);
+}
+
+/* ── Simulador ───────────────────────────────────────────── */
+.formSim {
+  display: grid;
+  grid-template-columns: auto 1fr auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 400px) {
+  .formSim {
+    grid-template-columns: 1fr 1fr;
+  }
+  .btnAgregar {
+    grid-column: 1 / -1;
+  }
+}
+
+.labelSim {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+  white-space: nowrap;
+}
+
+.inputSim,
+.selectSim {
+  padding: 6px 10px;
+  background: var(--superficie-alta);
+  border: 1px solid var(--borde-fuerte);
+  border-radius: var(--radio-chico);
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  min-width: 0;
+}
+
+.inputSim:focus,
+.selectSim:focus {
+  outline: 2px solid var(--acento);
+  outline-offset: 1px;
+}
+
+.selectSim option {
+  background: var(--superficie-alta);
+}
+
+.btnAgregar {
+  padding: 6px 12px;
+  background: var(--marca);
+  border: none;
+  border-radius: var(--radio-chico);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.btnAgregar:hover {
+  background: var(--marca-clara);
+}
+
+.btnAgregar:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+
+.listaHipotesis {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.itemHipotesis {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 10px;
+  background: var(--superficie-alta);
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--texto-suave);
+}
+
+.btnQuitarHip {
+  background: none;
+  border: none;
+  color: var(--texto-suave);
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 4px;
+}
+
+.btnQuitarHip:hover {
+  color: var(--reprobada);
+}
+
+.resultadoSim {
+  padding: 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-chico);
+  background: var(--superficie-alta);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.simFila {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.simLabel {
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+.simValor {
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--acento);
+}
+
+.btnReset {
+  align-self: flex-end;
+  padding: 4px 12px;
+  background: none;
+  border: 1px solid var(--borde-fuerte);
+  border-radius: var(--radio-chico);
+  color: var(--texto-suave);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  margin-top: 4px;
+}
+
+.btnReset:hover {
+  border-color: var(--reprobada);
+  color: var(--reprobada);
+}

@@ -7,7 +7,11 @@ import estilos from './FranjaCuatrimestres.module.css';
  * barra de avance, flechas del teclado para moverse y la selección automática.
  * Solo esta franja se desplaza de lado; el panel de materias no.
  * @param {{
- *   cuatrimestres: Array<{ cuatrimestre: number, resumen: { aprobados: number, enCurso: number, total: number } }>,
+ *   cuatrimestres: Array<{
+ *     cuatrimestre: number,
+ *     resumen: { aprobados: number, enCurso: number, total: number },
+ *     promedioInfo?: { promedio: number | null, gpa: number | null, notify: boolean } | null,
+ *   }>,
  *   activo: number | null,
  *   onElegir: (numero: number) => void
  * }} props
@@ -34,13 +38,14 @@ export function FranjaCuatrimestres({ cuatrimestres, activo, onElegir }) {
   return (
     <div className={estilos.franja}>
       <div role="tablist" aria-label="Cuatrimestres" className={estilos.lista}>
-        {cuatrimestres.map(({ cuatrimestre, resumen }, indice) => {
+        {cuatrimestres.map(({ cuatrimestre, resumen, promedioInfo }, indice) => {
           const seleccionado = activo === cuatrimestre;
           const completo = resumen.total > 0 && resumen.aprobados >= resumen.total;
           const textoEstado =
             resumen.enCurso > 0 ? 'En curso' : completo ? 'Completado' : 'Pendiente';
           const porcentaje =
             resumen.total === 0 ? 0 : Math.round((resumen.aprobados / resumen.total) * 100);
+          const notify = promedioInfo?.notify ?? false;
           return (
             <button
               key={cuatrimestre}
@@ -49,9 +54,9 @@ export function FranjaCuatrimestres({ cuatrimestres, activo, onElegir }) {
               id={idPestana(cuatrimestre)}
               aria-controls={idPanelCuatrimestre}
               aria-selected={seleccionado}
-              aria-label={`Cuatrimestre ${cuatrimestre}: ${resumen.aprobados} de ${resumen.total} créditos aprobados, ${textoEstado}`}
+              aria-label={`Cuatrimestre ${cuatrimestre}: ${resumen.aprobados} de ${resumen.total} créditos aprobados, ${textoEstado}${notify ? ', notify' : ''}`}
               tabIndex={seleccionado ? 0 : -1}
-              className={`${estilos.chip} ${seleccionado ? estilos.seleccionado : ''}`}
+              className={`${estilos.chip} ${seleccionado ? estilos.seleccionado : ''} ${notify ? estilos.chipNotify : ''}`}
               onClick={() => onElegir(cuatrimestre)}
               onKeyDown={(evento) => alTeclear(evento, indice)}
             >
@@ -63,8 +68,17 @@ export function FranjaCuatrimestres({ cuatrimestres, activo, onElegir }) {
                 <span className={estilos.creditosChip}>
                   {resumen.aprobados}/{resumen.total}
                 </span>
+                {notify && (
+                  <span className={estilos.dotNotify} aria-hidden="true" />
+                )}
               </span>
               <span className={estilos.estadoChip}>{textoEstado}</span>
+              {promedioInfo?.promedio !== null && promedioInfo?.promedio !== undefined && (
+                <span className={estilos.promedioChip}>
+                  {promedioInfo.promedio.toFixed(1)}{' '}
+                  <span className={estilos.gpaChip}>GPA {promedioInfo.gpa?.toFixed(2) ?? '—'}</span>
+                </span>
+              )}
             </button>
           );
         })}
