@@ -76,6 +76,15 @@ export function puntosGpa(calificadas = []) {
 }
 
 /**
+ * Suma de las notas ponderadas por créditos. Base del promedio en base 100 y
+ * de los simuladores.
+ * @param {Array<{ nota: number, creditos: number }>} calificadas
+ */
+export function sumaNotas(calificadas = []) {
+  return acumular(calificadas, (materia) => materia.nota).suma;
+}
+
+/**
  * Agrupa las materias calificadas por el cuatrimestre en que se cursaron,
  * en orden cronológico.
  * @param {Array<{ cuatrimestre: string, creditos: number, nota: number }>} calificadas
@@ -149,13 +158,14 @@ export function resumenNotify(resumenes = [], { maximo = MAXIMO_NOTIFY } = {}) {
  * Promedio y GPA acumulados de toda la carrera.
  * @param {object[]} cursadas
  * @param {object[]} materias pensum
- * @returns {{ creditos: number, puntos: number, promedio: number | null, gpa: number | null }}
+ * @returns {{ creditos: number, puntos: number, sumaNotas: number, promedio: number | null, gpa: number | null }}
  */
 export function resumenAcumulado(cursadas = [], materias = []) {
   const calificadas = materiasCalificadas(cursadas, materias);
   return {
     creditos: calificadas.reduce((total, materia) => total + materia.creditos, 0),
     puntos: puntosGpa(calificadas),
+    sumaNotas: sumaNotas(calificadas),
     promedio: promedioBase100(calificadas),
     gpa: gpa(calificadas),
   };

@@ -13,6 +13,7 @@ import {
   resumenCuatrimestres,
   resumenNotify,
   resumenPromedios,
+  sumaNotas,
 } from './promedios.js';
 
 /** Materias del pensum usadas en las pruebas, con sus créditos. */
@@ -161,6 +162,21 @@ describe('puntosGpa', () => {
   });
 });
 
+describe('sumaNotas', () => {
+  it('suma las notas ponderadas por créditos', () => {
+    const calificadas = [
+      { nota: 90, creditos: 4 },
+      { nota: 80, creditos: 1 },
+    ];
+
+    expect(sumaNotas(calificadas)).toBe(440);
+  });
+
+  it('sin materias calificadas devuelve 0', () => {
+    expect(sumaNotas([])).toBe(0);
+  });
+});
+
 describe('agruparPorCuatrimestre', () => {
   it('agrupa por cuatrimestre cursado y los ordena', () => {
     const calificadas = materiasCalificadas(
@@ -256,6 +272,7 @@ describe('resumenAcumulado', () => {
 
     expect(acumulado.creditos).toBe(39);
     expect(acumulado.puntos).toBe(146);
+    expect(acumulado.sumaNotas).toBeCloseTo(3715.5, 5);
     expect(Number(acumulado.gpa.toFixed(2))).toBe(3.74);
     expect(Number(acumulado.promedio.toFixed(1))).toBe(95.3);
   });
@@ -274,6 +291,7 @@ describe('resumenAcumulado', () => {
     expect(resumenAcumulado([], MATERIAS)).toEqual({
       creditos: 0,
       puntos: 0,
+      sumaNotas: 0,
       promedio: null,
       gpa: null,
     });

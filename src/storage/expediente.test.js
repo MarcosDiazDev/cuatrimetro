@@ -65,18 +65,18 @@ describe('serializar y parsear', () => {
       ...crearExpedienteVacio(),
       materiasCursadas: [{ codigo: 'TDS-002', evaluaciones: [evaluacion] }],
     });
-    expect(() =>
-      serializar(conEvaluacion({ periodo: 4, posibles: 30, obtenidos: 20 })),
-    ).toThrow(/periodo/);
-    expect(() =>
-      serializar(conEvaluacion({ periodo: 1, posibles: 0, obtenidos: 20 })),
-    ).toThrow(/posibles/);
-    expect(() =>
-      serializar(conEvaluacion({ periodo: 1, posibles: 30, obtenidos: 31 })),
-    ).toThrow(/posibles/);
-    expect(() =>
-      serializar(conEvaluacion({ periodo: 1, posibles: 30, obtenidos: -1 })),
-    ).toThrow(/obtenidos/);
+    expect(() => serializar(conEvaluacion({ periodo: 4, posibles: 30, obtenidos: 20 }))).toThrow(
+      /periodo/,
+    );
+    expect(() => serializar(conEvaluacion({ periodo: 1, posibles: 0, obtenidos: 20 }))).toThrow(
+      /posibles/,
+    );
+    expect(() => serializar(conEvaluacion({ periodo: 1, posibles: 30, obtenidos: 31 }))).toThrow(
+      /posibles/,
+    );
+    expect(() => serializar(conEvaluacion({ periodo: 1, posibles: 30, obtenidos: -1 }))).toThrow(
+      /obtenidos/,
+    );
   });
 
   it('acepta una plantilla editada por materia', () => {
