@@ -142,6 +142,89 @@
   color: var(--acento);
 }
 
+.semaforoFila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.semaforo {
+  padding: 2px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--nivel, var(--pendiente));
+  background: color-mix(in srgb, var(--nivel, var(--pendiente)) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--nivel, var(--pendiente)) 45%, transparent);
+  border-radius: 999px;
+}
+
+.semaforo[data-nivel='verde'] {
+  --nivel: var(--aprobada);
+}
+
+.semaforo[data-nivel='amarillo'] {
+  --nivel: var(--amarillo);
+}
+
+.semaforo[data-nivel='rojo'] {
+  --nivel: var(--reprobada);
+}
+
+.notaActual {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+.avisoPiso {
+  margin: 0;
+  padding: 7px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--amarillo);
+  background: color-mix(in srgb, var(--amarillo) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--amarillo) 40%, transparent);
+  border-radius: var(--radio-chico);
+}
+
+.objetivos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.objetivo {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 5px 8px;
+  font-size: 12px;
+  background: var(--superficie-alta);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-chico);
+}
+
+.objetivoLetra {
+  width: 16px;
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--acento);
+}
+
+.objetivoMeta {
+  font-family: var(--mono);
+  color: var(--texto-suave);
+}
+
+.objetivoTexto {
+  margin-left: auto;
+  color: var(--texto);
+}
+
 .periodos {
   display: flex;
   gap: 6px;

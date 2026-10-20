@@ -10,14 +10,17 @@ import {
 } from '../../domain/cursada.js';
 import { escalaLetra } from '../../domain/escala.js';
 import {
+  ETIQUETAS_SEMAFORO,
   PERIODOS,
   TIPOS_EVALUACION,
   construirEvaluacion,
   construirPlantilla,
   evaluacionesPorPeriodo,
   formularioEvaluacionInicial,
+  notaDeMateria,
   plantillaCompleta,
   resumenMateria,
+  semáforo,
   validarEvaluacion,
   validarPlantilla,
 } from '../../domain/notas.js';
@@ -81,7 +84,7 @@ function Campo({ id, etiqueta, ayuda, error, children }) {
  * @param {{
  *   materia: object,
  *   cursada: object | null,
- *   umbralAprobar: number,
+ *   umbrales: object,
  *   onGuardar: (cursada: object) => void,
  *   onQuitar: () => void,
  *   onAgregarEvaluacion: (evaluacion: object) => void,
@@ -93,7 +96,7 @@ function Campo({ id, etiqueta, ayuda, error, children }) {
 export function PanelMateria({
   materia,
   cursada,
-  umbralAprobar,
+  umbrales,
   onGuardar,
   onQuitar,
   onAgregarEvaluacion,
@@ -117,14 +120,17 @@ export function PanelMateria({
     if (elemento && !elemento.open) elemento.showModal();
   }, []);
 
-  const { valida, errores } = validarCursada(formulario, { umbralAprobar });
+  const { valida, errores } = validarCursada(formulario, { umbralAprobar: umbrales.aprobar });
   const llevaNota = estadoLlevaNota(formulario.estado);
   const vistaPrevia = llevaNota ? vistaPreviaDeNota(formulario.notaFinal) : null;
   const mostrarError = (campo) => (intentado ? errores[campo] : undefined);
 
   const evaluaciones = cursada?.evaluaciones ?? [];
-  const resumen = resumenMateria(cursada?.plantilla ?? null, evaluaciones);
+  const resumen = resumenMateria(cursada?.plantilla ?? null, evaluaciones, umbrales.objetivos);
   const delPeriodo = evaluacionesPorPeriodo(evaluaciones, periodo);
+  const nota = notaDeMateria(cursada);
+  const nivel = semáforo(nota, { piso: umbrales.pisoMateria, aprobar: umbrales.aprobar });
+  const avisarPiso = umbrales.avisarPiso && nota !== null && nota < umbrales.pisoMateria;
 
   const validacionEvaluacion = validarEvaluacion(formEvaluacion);
   const validacionPlantilla = validarPlantilla(formPlantilla);
@@ -282,6 +288,33 @@ export function PanelMateria({
               Asegurados {resumen.asegurados} de 100 · quedan {resumen.restantes} · techo{' '}
               {resumen.techo}
             </p>
+
+            {nota !== null && (
+              <div className={estilos.semaforoFila}>
+                <span className={estilos.semaforo} data-nivel={nivel}>
+                  {ETIQUETAS_SEMAFORO[nivel]}
+                </span>
+                <span className={estilos.notaActual}>Nota actual: {nota.toFixed(1)}</span>
+              </div>
+            )}
+
+            {avisarPiso && (
+              <p className={estilos.avisoPiso} role="status">
+                Estás bajo tu piso personal de {umbrales.pisoMateria}
+              </p>
+            )}
+
+            <ul className={estilos.objetivos} aria-label="Lo que necesitas para cada objetivo">
+              {Object.entries(resumen.objetivos).map(([clave, objetivo]) => (
+                <li key={clave} className={estilos.objetivo}>
+                  <span className={estilos.objetivoLetra}>{clave.toUpperCase()}</span>
+                  <span className={estilos.objetivoMeta}>{objetivo.objetivo}</span>
+                  <span className={estilos.objetivoTexto}>
+                    {objetivo.necesario === null ? 'no alcanza' : `necesitas ${objetivo.necesario}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
 
             <div role="group" aria-label="Periodo" className={estilos.periodos}>
               {PERIODOS.map((numero) => (

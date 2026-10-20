@@ -126,3 +126,68 @@
   font-size: 12px;
   color: var(--texto-suave);
 }
+
+.semaforoFila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.semaforo {
+  padding: 2px 8px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--nivel, var(--pendiente));
+  background: color-mix(in srgb, var(--nivel, var(--pendiente)) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--nivel, var(--pendiente)) 45%, transparent);
+  border-radius: 999px;
+}
+
+.semaforo[data-nivel='verde'] {
+  --nivel: var(--aprobada);
+}
+
+.semaforo[data-nivel='amarillo'] {
+  --nivel: var(--amarillo);
+}
+
+.semaforo[data-nivel='rojo'] {
+  --nivel: var(--reprobada);
+}
+
+.techo {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--acento);
+}
+
+.trabajas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 11px;
+}
+
+.objetivo {
+  padding: 1px 6px;
+  font-family: var(--mono);
+  color: var(--texto);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+}
+
+.avisoPiso {
+  margin: 0;
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--amarillo);
+  background: color-mix(in srgb, var(--amarillo) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--amarillo) 40%, transparent);
+  border-radius: var(--radio-chico);
+}

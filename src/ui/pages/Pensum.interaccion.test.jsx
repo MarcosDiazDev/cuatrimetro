@@ -300,6 +300,86 @@ describe('registrar las notas por periodo', () => {
   });
 });
 
+describe('semáforo y piso personal', () => {
+  const EVALUACION_20_DE_30 = {
+    id: 'e1',
+    periodo: 1,
+    tipo: 'parcial',
+    nombre: 'Parcial 1',
+    posibles: 30,
+    obtenidos: 20,
+    fecha: null,
+  };
+
+  /** Un expediente con TDS-001 en curso y un parcial de 20 de 30. */
+  function montarConEvaluaciones(umbrales = {}) {
+    const base = crearExpedienteVacio();
+    const almacen = almacenFalso();
+    almacen.setItem(
+      CLAVE,
+      serializar({
+        ...base,
+        materiasCursadas: [
+          {
+            codigo: 'TDS-001',
+            estado: 'en curso',
+            notaFinal: null,
+            cuatrimestreCursado: '2026-1',
+            dificultad: null,
+            plantilla: null,
+            evaluaciones: [EVALUACION_20_DE_30],
+          },
+        ],
+        configuracion: {
+          ...base.configuracion,
+          umbrales: { ...base.configuracion.umbrales, ...umbrales },
+        },
+      }),
+    );
+    return montar(almacen);
+  }
+
+  it('muestra el semáforo, el techo y lo que falta para cada objetivo', async () => {
+    const { usuario } = montarConEvaluaciones();
+    await abrir(usuario, 'Introducción a la elaboración de Algoritmos');
+    const panel = screen.getByRole('dialog');
+
+    expect(within(panel).getByText('Reprobando')).toBeTruthy();
+    expect(within(panel).getByText('Nota actual: 66.7')).toBeTruthy();
+    expect(within(panel).getByText('Estás bajo tu piso personal de 80')).toBeTruthy();
+    expect(within(panel).getByText('necesitas 70')).toBeTruthy();
+    expect(within(panel).getByText('necesitas 60')).toBeTruthy();
+    expect(within(panel).getByText('necesitas 50')).toBeTruthy();
+
+    // La tarjeta, detrás del panel, resume lo mismo.
+    expect(screen.getByText('Techo 90')).toBeTruthy();
+    expect(screen.getByText('Bajo tu piso de 80')).toBeTruthy();
+    expect(screen.getByText('A 70')).toBeTruthy();
+    expect(screen.getByText('B 60')).toBeTruthy();
+    expect(screen.getByText('C 50')).toBeTruthy();
+  });
+
+  it('respeta los objetivos configurados', async () => {
+    const { usuario } = montarConEvaluaciones({ objetivos: { a: 85, b: 80, c: 75 } });
+    await abrir(usuario, 'Introducción a la elaboración de Algoritmos');
+    const panel = screen.getByRole('dialog');
+
+    expect(within(panel).getByText('necesitas 65')).toBeTruthy();
+    expect(within(panel).getByText('necesitas 60')).toBeTruthy();
+    expect(within(panel).getByText('necesitas 55')).toBeTruthy();
+  });
+
+  it('se puede desactivar el aviso del piso sin quitar el semáforo', async () => {
+    const { usuario } = montarConEvaluaciones({ avisarPiso: false });
+    await abrir(usuario, 'Introducción a la elaboración de Algoritmos');
+    const panel = screen.getByRole('dialog');
+
+    expect(within(panel).getByText('Reprobando')).toBeTruthy();
+    expect(within(panel).queryByText(/piso personal/)).toBeNull();
+    expect(screen.queryByText(/Bajo tu piso/)).toBeNull();
+  });
+});
+
 describe('exportar e importar el expediente', () => {
   let blobDescargado;
   let enlaceDescargado;

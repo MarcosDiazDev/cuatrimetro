@@ -110,6 +110,7 @@ export function Pensum() {
               materias={grupo.materias}
               indice={indice}
               cursadasPorCodigo={cursadasPorCodigo}
+              umbrales={datos.configuracion.umbrales}
               onAbrirMateria={setAbierta}
             />
           ))}
@@ -119,7 +120,7 @@ export function Pensum() {
           key={abierta.codigo}
           materia={abierta}
           cursada={cursadasPorCodigo.get(abierta.codigo) ?? null}
-          umbralAprobar={datos.configuracion.umbrales.aprobar}
+          umbrales={datos.configuracion.umbrales}
           onGuardar={guardar}
           onQuitar={quitar}
           onAgregarEvaluacion={agregarEvaluacion}
