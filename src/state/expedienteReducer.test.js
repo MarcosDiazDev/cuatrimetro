@@ -147,6 +147,29 @@ describe('expedienteReducer', () => {
     });
   });
 
+  it('actualiza las horas de pasantía acumuladas', () => {
+    const siguiente = expedienteReducer(crearExpedienteVacio(), {
+      tipo: ACCIONES.ACTUALIZAR_PASANTIA,
+      horas: 120,
+    });
+    expect(siguiente.configuracion.pasantiaHorasAcumuladas).toBe(120);
+  });
+
+  it('rechaza horas de pasantía negativas o que no son números', () => {
+    expect(() =>
+      expedienteReducer(crearExpedienteVacio(), {
+        tipo: ACCIONES.ACTUALIZAR_PASANTIA,
+        horas: -1,
+      }),
+    ).toThrow(/pasantía/);
+    expect(() =>
+      expedienteReducer(crearExpedienteVacio(), {
+        tipo: ACCIONES.ACTUALIZAR_PASANTIA,
+        horas: '120',
+      }),
+    ).toThrow(/pasantía/);
+  });
+
   it('cambia el tema', () => {
     const siguiente = expedienteReducer(crearExpedienteVacio(), {
       tipo: ACCIONES.ACTUALIZAR_TEMA,

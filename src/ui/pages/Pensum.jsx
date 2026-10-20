@@ -17,6 +17,7 @@ import { FranjaCuatrimestres } from '../components/FranjaCuatrimestres.jsx';
 import { idPanelCuatrimestre, idPestana } from '../components/idsCuatrimestre.js';
 import { PanelMateria } from '../components/PanelMateria.jsx';
 import { PanelPromedios } from '../components/PanelPromedios.jsx';
+import { PanelProyeccion } from '../components/PanelProyeccion.jsx';
 import estilos from './Pensum.module.css';
 
 /** Pantalla principal: el pensum completo, cuatrimestre por cuatrimestre. */
@@ -132,6 +133,13 @@ export function Pensum() {
       <PanelPromedios
         resumenPromedios={promediosTotales}
         umbralGpaBeca={configuracion.umbrales?.gpaBeca}
+      />
+      <PanelProyeccion
+        cursadas={datos.materiasCursadas}
+        materias={materias}
+        horasPasantia={pensum.horasPasantia}
+        horasPasantiaAcumuladas={configuracion.pasantiaHorasAcumuladas ?? 0}
+        onCambiarPasantia={(horas) => dispatch({ tipo: ACCIONES.ACTUALIZAR_PASANTIA, horas })}
       />
       <FranjaCuatrimestres
         cuatrimestres={grupos.map((grupo, i) => ({
