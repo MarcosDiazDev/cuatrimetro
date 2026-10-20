@@ -2,7 +2,7 @@
 
 Tracker universitario para estudiantes del ITLA, hecho para la carrera de **Tecnólogo en Desarrollo de Software**. Responde en cualquier momento a tres preguntas: **dónde estoy parado, qué me falta y qué me juego**. Cubre las notas por periodo, los promedios, las reglas de la beca, los prerrequisitos, el horario y la proyección de graduación.
 
-> **Estado:** en desarrollo. La versión 1 es de uso personal. La **Fase 2 está terminada**: base de datos, cálculo, estado central, pantalla del pensum, tablero responsive con la franja de cuatrimestres, panel para marcar una materia y exportar/importar el expediente desde la interfaz. La **Fase 3 también**: evaluaciones por periodo, plantilla de puntuación editable, techo, lo que falta para 90, 80 y 70, semáforo por materia y aviso del piso personal. Siguen los promedios y la beca (Fase 4).
+> **Estado:** en desarrollo. La versión 1 es de uso personal. La **Fase 2 está terminada**: base de datos, cálculo, estado central, pantalla del pensum, tablero responsive con la franja de cuatrimestres, panel para marcar una materia y exportar/importar el expediente desde la interfaz. La **Fase 3 también**: evaluaciones por periodo, plantilla de puntuación editable, techo, lo que falta para 90, 80 y 70, semáforo por materia y aviso del piso personal. Y la **Fase 4**: promedio base 100 y GPA por cuatrimestre y acumulado, indicador de notify y contador 0 de 3, guardián de la beca con margen y cálculo inverso, y simulador «¿y si?». Siguen la proyección y la selección de materias (Fase 5).
 
 ## Estado del proyecto
 
@@ -11,7 +11,7 @@ Tracker universitario para estudiantes del ITLA, hecho para la carrera de **Tecn
 | 1    | Planeación                                         | Hecha (los documentos viven fuera del repositorio) |
 | 2    | Cimientos                                          | Hecha                                              |
 | 3    | Notas por periodo y «trabajas por X»               | Hecha                                              |
-| 4    | Promedios, GPA y guardián de la beca               | Pendiente                                          |
+| 4    | Promedios, GPA y guardián de la beca               | Hecha                                              |
 | 5    | Proyección, prerrequisitos y selección de materias | Pendiente                                          |
 | 6    | Horario y calendario                               | Pendiente                                          |
 | 7    | Historial, hitos y rachas                          | Pendiente                                          |
@@ -35,6 +35,14 @@ Tracker universitario para estudiantes del ITLA, hecho para la carrera de **Tecn
 - [x] 2. Techo, puntos asegurados y lo necesario para cada objetivo
 - [x] 3. Panel de notas por periodo, con plantilla editable
 - [x] 4. Semáforo por materia y aviso del piso personal
+- [x] 5. README de la fase y cierre
+
+**Fase 4, tarea por tarea:**
+
+- [x] 1. Promedio base 100 y GPA por cuatrimestre y acumulado
+- [x] 2. Indicador de notify y contador 0 de 3
+- [x] 3. Guardián de la beca: margen y cálculo inverso
+- [x] 4. Simulador «¿y si?» y modo examen
 - [x] 5. README de la fase y cierre
 
 ## Tecnologías
@@ -78,7 +86,13 @@ cuatrimetro/
 │  │  ├─ cursada.js         reglas para registrar una materia cursada
 │  │  ├─ cursada.test.js
 │  │  ├─ notas.js           plantilla, evaluaciones, techo y semáforo de la materia
-│  │  └─ notas.test.js
+│  │  ├─ notas.test.js
+│  │  ├─ promedios.js       promedio base 100, GPA, notify y sus agregados
+│  │  ├─ promedios.test.js
+│  │  ├─ beca.js            guardián de la beca: margen y cálculo inverso
+│  │  ├─ beca.test.js
+│  │  ├─ simulador.js       escenarios «¿y si?» y promedio necesario (modo examen)
+│  │  └─ simulador.test.js
 │  ├─ storage/              guardado, lectura, exportar e importar
 │  │  ├─ expediente.js      forma del expediente, versiones y validación
 │  │  ├─ expediente.test.js
@@ -215,6 +229,50 @@ notaActual(asegurados, puntosEvaluados(evaluaciones)); // 66.66…
 
 También exporta `TIPOS_EVALUACION`, `PERIODOS`, `NIVELES_SEMAFORO` y `ETIQUETAS_SEMAFORO` para que la interfaz no repita esos listados.
 
+### `src/domain/promedios.js`
+
+Promedio en base 100 y GPA en base 4.0, ambos ponderados por créditos, por cuatrimestre y acumulados. Las materias de 0 créditos no pesan; las que están en curso o retiradas no cuentan; las reprobadas sí, con 0 puntos de GPA. El promedio es `Σ(nota × créditos) ÷ Σ(créditos)` y el GPA, `Σ(puntos de la letra × créditos) ÷ Σ(créditos)`.
+
+| Función                                                      | Qué hace                                                           |
+| ------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `materiasCalificadas(cursadas, materias)`                    | Cruza las cursadas con el pensum y deja solo las que tienen nota   |
+| `promedioBase100(calificadas)` / `gpa(calificadas)`          | Promedio ponderado / GPA ponderado; `null` sin materias            |
+| `puntosGpa(calificadas)` / `sumaNotas(calificadas)`          | Agregados que alimentan el guardián y el simulador                 |
+| `agruparPorCuatrimestre(calificadas)`                        | Agrupa por cuatrimestre cursado, en orden                          |
+| `resumenCuatrimestres(cursadas, materias, { umbralNotify })` | Promedio, GPA y `notify` de cada cuatrimestre                      |
+| `resumenAcumulado(cursadas, materias)`                       | Créditos, puntos, suma de notas, promedio y GPA de toda la carrera |
+| `esNotify(promedio, umbral)` / `contarNotify(resumenes)`     | Si un cuatrimestre genera notify y cuántos van                     |
+| `resumenNotify(resumenes, { maximo })`                       | Contador frente al máximo de 3: cuántos van y si se perdió la beca |
+| `resumenPromedios(cursadas, materias, opciones)`             | Todo junto: por cuatrimestre, acumulado y notificaciones           |
+
+Con los datos del plan, el historial da 3.58 y 93.5 en el primer cuatrimestre, 4.00 y 98.1 en el segundo, y 3.74 y 95.3 acumulados, sin notify.
+
+### `src/domain/beca.js`
+
+Guardián de la beca: el GPA acumulado debe quedar en el umbral (3.8 por defecto) o por encima.
+
+| Función                                                | Qué hace                                                              |
+| ------------------------------------------------------ | --------------------------------------------------------------------- |
+| `margenBeca(gpa, umbral)` / `alcanzaBeca(gpa, umbral)` | Cuánto sobra o falta de GPA y si ya alcanza                           |
+| `puntosFaltantes({ puntos, creditos }, umbral)`        | Puntos de GPA que faltan con los créditos actuales                    |
+| `creditosParaBeca({ puntos, creditos }, opciones)`     | Cálculo inverso: créditos en A para volver al umbral                  |
+| `guardianBeca(resumen, opciones)`                      | Todo junto: GPA, margen, si alcanza, puntos faltantes y créditos en A |
+
+El cálculo inverso sale de despejar los créditos en A que hacen falta: `(umbral × créditos − puntos) ÷ (4 − umbral)`. Con 146 puntos entre 39 créditos, hacen falta **11 créditos en A** para volver a 3.80 exacto.
+
+### `src/domain/simulador.js`
+
+Escenarios «¿y si?» y modo examen, sobre el acumulado de `promedios.js`:
+
+| Función                                                   | Qué hace                                                               |
+| --------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `simular(acumulado, hipotesis)`                           | Aplica materias futuras hipotéticas y devuelve el nuevo GPA y promedio |
+| `simularLetra(acumulado, creditos, letra)`                | Igual, con la nota representativa de A, B, C o F                       |
+| `promedioNecesario(acumulado, creditosFuturos, objetivo)` | Modo examen: puntos de GPA por crédito que hacen falta del resto       |
+| `simulador(acumulado, hipotesis, opciones)`               | Todo junto: el resultado y lo que hace falta para el objetivo          |
+
+`promedioNecesario` devuelve `0` si el objetivo ya está de sobra, `null` si no hay créditos futuros o si ni con la nota máxima se llega, y si no, los puntos de GPA por crédito que hacen falta.
+
 ### `src/storage/expediente.js`
 
 Define cómo es el expediente del estudiante y cómo convertirlo en texto y de vuelta:
@@ -307,7 +365,7 @@ Con la materia ya registrada, el mismo panel abre la sección **Notas por period
 
 ## Pruebas
 
-`npm test` ejecuta **124 pruebas** en 9 archivos:
+`npm test` ejecuta **180 pruebas** en 12 archivos:
 
 | Archivo                       | Pruebas | Qué comprueba                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ----------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -315,6 +373,9 @@ Con la materia ya registrada, el mismo panel abre la sección **Notas por period
 | `pensum.test.js`              | 15      | 48 materias con códigos únicos, 150 créditos y los créditos de cada cuatrimestre (24, 23, 24, 19, 24, 18 y 18); prerrequisitos y correquisitos válidos; materias de 0 créditos; electivas; Proyecto Final; y los helpers que agrupan, indexan, resuelven estados y resumen créditos de la carrera y de un cuatrimestre                                                                                                                                                                                                                           |
 | `cursada.test.js`             | 14      | Validación del formulario de marcado (estado, nota según el estado y el umbral, cuatrimestre `AAAA-N`, dificultad 1–5), construcción de la cursada guardada, valores iniciales del formulario y las etiquetas de cuatrimestre                                                                                                                                                                                                                                                                                                                    |
 | `notas.test.js`               | 31      | Plantilla 30/30/40 y su validación; puntos asegurados, evaluados, restantes y techo; lo necesario para 90/80/70 (y `null` cuando no alcanza); nota actual y `notaDeMateria`; semáforo en sus cuatro niveles; validación y construcción de evaluaciones; resumen completo de la materia                                                                                                                                                                                                                                                           |
+| `promedios.test.js`           | 27      | Materias calificadas (0 créditos, en curso y retiradas no cuentan; reprobadas sí); promedio y GPA ponderados; agregados de puntos y notas; grupo por cuatrimestre; umbral y contador de notify; y los totales del plan (3.58/93.5, 4.00/98.1, 3.74/95.3)                                                                                                                                                                                                                                                                                         |
+| `beca.test.js`                | 16      | Margen del GPA frente al umbral, si alcanza, puntos que faltan y el cálculo inverso (11 créditos en A para volver a 3.8), con umbrales y notas propias y los casos sin datos                                                                                                                                                                                                                                                                                                                                                                     |
+| `simulador.test.js`           | 13      | Escenarios «¿y si?» con materias hipotéticas (subir a 3.8 con 11 créditos en A), cambio de promedio y GPA, y el promedio necesario del resto (modo examen) con sus casos imposibles                                                                                                                                                                                                                                                                                                                                                              |
 | `expediente.test.js`          | 15      | Expediente vacío, ida y vuelta del JSON, rechazo de JSON inválido o sin versión o de versión futura, migración de la versión 1 a la 2 con evaluaciones, plantilla, objetivos y aviso del piso, y validación de esas formas                                                                                                                                                                                                                                                                                                                       |
 | `almacen.test.js`             | 5       | Cargar vacío, datos dañados con respaldo, fallo del almacenamiento, ida y vuelta y rechazo de datos inválidos                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `archivos.test.js`            | 7       | Texto de exportación válido e inválido, descarga con el nombre y el tipo correctos, importación de un archivo bueno y rechazo de JSON dañado, de versión futura y con forma rara                                                                                                                                                                                                                                                                                                                                                                 |
@@ -326,9 +387,9 @@ Con la materia ya registrada, el mismo panel abre la sección **Notas por period
 - Cada materia vale 100 puntos, repartidos en parciales, final y otros (30/30/40 por defecto, editable por materia).
 - Objetivos de nota: **90 (A), 80 (B) y 70 (C)**; la app muestra cuánto falta de los puntos restantes para cada uno.
 - Nota mínima para aprobar: **70**.
-- GPA en base 4.0 acumulado de **3.8** o más para mantener la beca.
-- Se genera un **notify** si el promedio de un cuatrimestre queda por debajo de **88**; con 3 notify se pierde la beca.
-- **Piso personal** de 80 por materia: una medida propia, no una regla oficial; la app avisa cuando la nota actual baja del piso (`avisarPiso`).
+- GPA en base 4.0 acumulado de **3.8** o más para mantener la beca; el guardián muestra el margen y cuántos créditos en A faltan (cálculo inverso).
+- Se genera un **notify** si el promedio de un cuatrimestre queda por debajo de **88**; con **3** notify se pierde la beca.
+- El **simulador «¿y si?»** proyecta GPA y promedio con materias futuras; el **modo examen** dice qué promedio hace falta del resto para un objetivo.
 
 ## Flujo de trabajo con Git
 
@@ -336,7 +397,7 @@ Con la materia ya registrada, el mismo panel abre la sección **Notas por period
 - Una rama por tarea, por ejemplo `fase-2/almacenamiento`.
 - Cada rama termina en un pull request hacia `main`, aunque se trabaje solo.
 - Commits con Conventional Commits: `feat`, `fix`, `test`, `docs`, `refactor`, `chore`. Ejemplo: `feat(storage): agrega expediente versionado`.
-- Una etiqueta al cerrar cada fase: `v0.2.0` para la Fase 2, `v0.3.0` para la Fase 3, y así hasta `v1.0.0`.
+- Una etiqueta al cerrar cada fase: `v0.2.0` para la Fase 2, `v0.3.0` para la Fase 3, `v0.4.0` para la Fase 4, y así hasta `v1.0.0`.
 
 ## Privacidad
 
