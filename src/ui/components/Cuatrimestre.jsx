@@ -3,7 +3,7 @@ import estilos from './Cuatrimestre.module.css';
 
 /**
  * Panel del cuatrimestre activo: muestra su número, créditos y las materias.
- * @param {{ numero: number, creditos: number, materias: object[], indice: Map<string, object>, cursadasPorCodigo: Map<string, object>, onAbrirMateria: (materia: object) => void }} props
+ * @param {{ numero: number, creditos: number, materias: object[], indice: Map<string, object>, cursadasPorCodigo: Map<string, object>, umbrales: object, onAbrirMateria: (materia: object) => void }} props
  */
 export function Cuatrimestre({
   numero,
@@ -11,6 +11,7 @@ export function Cuatrimestre({
   materias,
   indice,
   cursadasPorCodigo,
+  umbrales,
   onAbrirMateria,
 }) {
   return (
@@ -28,6 +29,7 @@ export function Cuatrimestre({
               materia={materia}
               cursada={cursadasPorCodigo.get(materia.codigo) ?? null}
               indice={indice}
+              umbrales={umbrales}
               onAbrir={onAbrirMateria}
             />
           </li>

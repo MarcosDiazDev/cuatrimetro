@@ -18,6 +18,14 @@ export const PLANTILLA_POR_DEFECTO = Object.freeze({
 /** Niveles del semáforo, de mejor a peor; `sin-datos` es antes de la primera nota. */
 export const NIVELES_SEMAFORO = Object.freeze(['sin-datos', 'verde', 'amarillo', 'rojo']);
 
+/** Cómo se muestra cada nivel del semáforo. */
+export const ETIQUETAS_SEMAFORO = Object.freeze({
+  'sin-datos': 'Sin notas',
+  verde: 'Sobre el piso',
+  amarillo: 'Bajo el piso',
+  rojo: 'Reprobando',
+});
+
 /** Tipos de evaluación que se pueden registrar, con su etiqueta. */
 export const TIPOS_EVALUACION = Object.freeze([
   { valor: 'parcial', etiqueta: 'Parcial' },
@@ -202,6 +210,19 @@ export function alcanza(asegurados, restantes, objetivo) {
 export function notaActual(asegurados, evaluados) {
   if (evaluados <= 0) return null;
   return (asegurados / evaluados) * 100;
+}
+
+/**
+ * Nota que manda para el semáforo: la nota final si la materia ya se cursó; si
+ * no, el porcentaje obtenido de lo evaluado hasta ahora. Sin datos, null.
+ */
+export function notaDeMateria(cursada) {
+  if (!cursada) return null;
+  if (cursada.notaFinal !== null && cursada.notaFinal !== undefined) {
+    return cursada.notaFinal;
+  }
+  const evaluaciones = cursada.evaluaciones ?? [];
+  return notaActual(puntosAsegurados(evaluaciones), puntosEvaluados(evaluaciones));
 }
 
 /**

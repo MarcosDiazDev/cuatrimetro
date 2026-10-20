@@ -8,6 +8,7 @@ import {
   formularioEvaluacionInicial,
   necesarioPara,
   notaActual,
+  notaDeMateria,
   plantillaCompleta,
   plantillaPorDefecto,
   puntosAsegurados,
@@ -112,6 +113,24 @@ describe('notaActual', () => {
 
   it('es null mientras no se haya evaluado nada', () => {
     expect(notaActual(0, 0)).toBeNull();
+  });
+});
+
+describe('notaDeMateria', () => {
+  it('usa la nota final cuando la materia ya se cursó', () => {
+    expect(notaDeMateria({ notaFinal: 85, evaluaciones: PARCIAL_20_DE_30 })).toBe(85);
+  });
+
+  it('sin nota final usa el porcentaje de lo evaluado', () => {
+    expect(notaDeMateria({ notaFinal: null, evaluaciones: PARCIAL_20_DE_30 })).toBeCloseTo(
+      66.67,
+      1,
+    );
+  });
+
+  it('sin nota ni evaluaciones no hay nota', () => {
+    expect(notaDeMateria(null)).toBeNull();
+    expect(notaDeMateria({ notaFinal: null, evaluaciones: [] })).toBeNull();
   });
 });
 
