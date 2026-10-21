@@ -68,9 +68,7 @@ export function FranjaCuatrimestres({ cuatrimestres, activo, onElegir }) {
                 <span className={estilos.creditosChip}>
                   {resumen.aprobados}/{resumen.total}
                 </span>
-                {notify && (
-                  <span className={estilos.dotNotify} aria-hidden="true" />
-                )}
+                {notify && <span className={estilos.dotNotify} aria-hidden="true" />}
               </span>
               <span className={estilos.estadoChip}>{textoEstado}</span>
               {promedioInfo?.promedio !== null && promedioInfo?.promedio !== undefined && (

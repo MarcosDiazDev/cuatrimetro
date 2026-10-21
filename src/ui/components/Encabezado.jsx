@@ -39,22 +39,16 @@ export function Encabezado({ carrera, resumen, gpa = null, promedio = null }) {
           <span className={estilos.valor}>{resumen.porcentaje}%</span>
           <span className={estilos.etiqueta}>Avance</span>
         </div>
-        {promedio !== null && (
-          <div className={estilos.separador} aria-hidden="true" />
-        )}
+        {promedio !== null && <div className={estilos.separador} aria-hidden="true" />}
         {promedio !== null && (
           <div className={estilos.numero}>
-            <span className={`${estilos.valor} ${estilos.valorDestacado}`}>
-              {fmt(promedio, 1)}
-            </span>
+            <span className={`${estilos.valor} ${estilos.valorDestacado}`}>{fmt(promedio, 1)}</span>
             <span className={estilos.etiqueta}>Promedio</span>
           </div>
         )}
         {gpa !== null && (
           <div className={estilos.numero}>
-            <span className={`${estilos.valor} ${estilos.valorDestacado}`}>
-              {fmt(gpa)}
-            </span>
+            <span className={`${estilos.valor} ${estilos.valorDestacado}`}>{fmt(gpa)}</span>
             <span className={estilos.etiqueta}>GPA</span>
           </div>
         )}
