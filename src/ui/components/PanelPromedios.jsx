@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { GPA_BECA, guardianBeca } from '../../domain/beca.js';
+import { UMBRAL_NOTIFY } from '../../domain/promedios.js';
 import { NOTA_POR_LETRA, simularLetra } from '../../domain/simulador.js';
 import estilos from './PanelPromedios.module.css';
 
@@ -10,7 +11,7 @@ function fmt(valor, decimales = 2) {
 }
 
 /** Chip de un cuatrimestre cursado con promedio, GPA y badge de notify. */
-function FilaCuatrimestre({ cuatrimestre, promedio, gpa, notify }) {
+function FilaCuatrimestre({ cuatrimestre, promedio, gpa, abierto, notify }) {
   return (
     <div className={`${estilos.filaCuat} ${notify ? estilos.filaCuatNotify : ''}`}>
       <span className={estilos.labelCuat}>{cuatrimestre}</span>
@@ -22,6 +23,11 @@ function FilaCuatrimestre({ cuatrimestre, promedio, gpa, notify }) {
         <span className={estilos.valorCuat} title="GPA">
           {fmt(gpa)}
         </span>
+        {abierto && (
+          <span className={estilos.badgeAbierto} aria-label="Cuatrimestre en curso">
+            en curso
+          </span>
+        )}
         {notify && (
           <span className={estilos.badgeNotify} aria-label="Notify">
             notify
@@ -36,14 +42,19 @@ function FilaCuatrimestre({ cuatrimestre, promedio, gpa, notify }) {
  * Panel de promedios, guardián de la beca y simulador «¿y si?».
  * @param {{
  *   resumenPromedios: {
- *     porCuatrimestre: Array<{ cuatrimestre: string, promedio: number|null, gpa: number|null, notify: boolean }>,
+ *     porCuatrimestre: Array<{ cuatrimestre: string, promedio: number|null, gpa: number|null, abierto: boolean, notify: boolean }>,
  *     acumulado: { creditos: number, puntos: number, sumaNotas: number, promedio: number|null, gpa: number|null },
  *     notificaciones: { cantidad: number, maximo: number, perdida: boolean }
  *   },
  *   umbralGpaBeca: number,
+ *   umbralNotify: number,
  * }} props
  */
-export function PanelPromedios({ resumenPromedios, umbralGpaBeca = GPA_BECA }) {
+export function PanelPromedios({
+  resumenPromedios,
+  umbralGpaBeca = GPA_BECA,
+  umbralNotify = UMBRAL_NOTIFY,
+}) {
   const { porCuatrimestre, acumulado, notificaciones } = resumenPromedios;
   const [abierto, setAbierto] = useState(false);
 
@@ -170,6 +181,7 @@ export function PanelPromedios({ resumenPromedios, umbralGpaBeca = GPA_BECA }) {
                     <span className={estilos.valorAcum}>{fmt(acumulado.gpa)}</span>
                   </span>
                 </div>
+                <p className={estilos.notaEnVivo}>Incluye lo evaluado de las materias en curso.</p>
 
                 {/* Notify */}
                 <div
@@ -190,8 +202,8 @@ export function PanelPromedios({ resumenPromedios, umbralGpaBeca = GPA_BECA }) {
                     </span>
                   </div>
                   <p className={estilos.descNotify}>
-                    Cuatrimestre con promedio {'<'} {umbralGpaBeca < 88 ? 88 : 88} genera notify.
-                    Con {notificaciones.maximo} se pierde la beca.
+                    Cuatrimestre cerrado con promedio {'<'} {umbralNotify} genera notify. Con{' '}
+                    {notificaciones.maximo} se pierde la beca.
                   </p>
                 </div>
               </div>

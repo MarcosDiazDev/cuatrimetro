@@ -1,7 +1,7 @@
 /**
  * Simuladores de notas: qué pasaría con el GPA y el promedio si entran notas
- * hipotéticas («¿y si?») y cuánto hace falta del resto para un objetivo
- * (modo examen). Funciones puras, sin React.
+ * hipotéticas («¿y si?») y cuánto hace falta del resto para un objetivo.
+ * Funciones puras, sin React; no tienen pantalla propia.
  *
  * Trabajan sobre el acumulado que devuelve `resumenAcumulado`: sus créditos,
  * sus puntos de GPA y la suma de notas ponderadas. Así se pueden proyectar

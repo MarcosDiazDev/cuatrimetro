@@ -4,6 +4,7 @@ import {
   UMBRAL_NOTIFY,
   agruparPorCuatrimestre,
   contarNotify,
+  cuatrimestresAbiertos,
   esNotify,
   gpa,
   materiasCalificadas,
@@ -73,7 +74,32 @@ describe('materiasCalificadas', () => {
       cuatrimestre: '2026-1',
       creditos: 4,
       nota: 100,
+      enCurso: false,
     });
+  });
+
+  it('incluye las materias en curso con evaluaciones y su nota actual', () => {
+    const cursadas = [
+      {
+        codigo: 'TDS-101',
+        estado: 'en curso',
+        notaFinal: null,
+        cuatrimestreCursado: '2026-2',
+        evaluaciones: [{ id: 'e1', periodo: 1, tipo: 'parcial', posibles: 30, obtenidos: 15 }],
+      },
+    ];
+
+    const calificadas = materiasCalificadas(cursadas, MATERIAS);
+
+    expect(calificadas).toEqual([
+      {
+        codigo: 'TDS-101',
+        cuatrimestre: '2026-2',
+        creditos: 4,
+        nota: 50,
+        enCurso: true,
+      },
+    ]);
   });
 
   it('descarta en curso, retiradas, sin nota y materias de 0 créditos', () => {
@@ -93,8 +119,18 @@ describe('materiasCalificadas', () => {
     const calificadas = materiasCalificadas(cursadas, MATERIAS);
 
     expect(calificadas).toEqual([
-      { codigo: 'TI-101', cuatrimestre: '2026-1', creditos: 4, nota: 60 },
+      { codigo: 'TI-101', cuatrimestre: '2026-1', creditos: 4, nota: 60, enCurso: false },
     ]);
+  });
+});
+
+describe('cuatrimestresAbiertos', () => {
+  it('junta los cuatrimestres con materias en curso', () => {
+    expect(cuatrimestresAbiertos(CURSADAS)).toEqual(new Set(['2026-2']));
+  });
+
+  it('sin materias en curso devuelve un conjunto vacío', () => {
+    expect(cuatrimestresAbiertos([aprobada('TI-101', 90, '2026-1')])).toEqual(new Set());
   });
 });
 
@@ -200,13 +236,15 @@ describe('resumenCuatrimestres', () => {
 
     expect(resumen[0].cuatrimestre).toBe('2026-1');
     expect(resumen[0].creditos).toBe(24);
-    expect(Number(resumen[0].gpa.toFixed(2))).toBe(3.58);
+    expect(resumen[0].gpa.toFixed(2)).toBe('3.58');
     expect(resumen[0].promedio).toBeCloseTo(93.5, 5);
+    expect(resumen[0].abierto).toBe(false);
 
     expect(resumen[1].cuatrimestre).toBe('2026-2');
     expect(resumen[1].creditos).toBe(15);
     expect(resumen[1].gpa).toBe(4);
     expect(resumen[1].promedio).toBeCloseTo(98.1, 5);
+    expect(resumen[1].abierto).toBe(true);
   });
 
   it('marca notify en los cuatrimestres por debajo del umbral', () => {
@@ -214,6 +252,25 @@ describe('resumenCuatrimestres', () => {
 
     expect(resumen[0].notify).toBe(false);
     expect(resumen[1].notify).toBe(false);
+  });
+
+  it('no genera notify mientras el cuatrimestre sigue abierto', () => {
+    const enCurso = {
+      codigo: 'TDS-101',
+      estado: 'en curso',
+      notaFinal: null,
+      cuatrimestreCursado: '2026-1',
+      evaluaciones: [{ id: 'e1', periodo: 1, tipo: 'parcial', posibles: 30, obtenidos: 15 }],
+    };
+    const abierta = [aprobada('TI-101', 80, '2026-1'), enCurso];
+
+    const conEnCurso = resumenCuatrimestres(abierta, MATERIAS);
+    const cerrada = resumenCuatrimestres([aprobada('TI-101', 80, '2026-1')], MATERIAS);
+
+    expect(conEnCurso[0].abierto).toBe(true);
+    expect(conEnCurso[0].notify).toBe(false);
+    expect(cerrada[0].abierto).toBe(false);
+    expect(cerrada[0].notify).toBe(true);
   });
 
   it('respeta un umbral de notify distinto', () => {
@@ -245,6 +302,7 @@ describe('contarNotify / resumenNotify', () => {
     creditos: 4,
     promedio: notify ? 80 : 95,
     gpa: notify ? 2.5 : 3.5,
+    abierto: false,
     notify,
   });
 
@@ -295,6 +353,25 @@ describe('resumenAcumulado', () => {
       promedio: null,
       gpa: null,
     });
+  });
+
+  it('va calculando el GPA con la nota actual de las materias en curso', () => {
+    const cursadas = [
+      aprobada('TI-101', 100, '2026-1'),
+      {
+        codigo: 'TDS-101',
+        estado: 'en curso',
+        notaFinal: null,
+        cuatrimestreCursado: '2026-2',
+        evaluaciones: [{ id: 'e1', periodo: 1, tipo: 'parcial', posibles: 30, obtenidos: 15 }],
+      },
+    ];
+
+    const acumulado = resumenAcumulado(cursadas, MATERIAS);
+
+    expect(acumulado.creditos).toBe(8);
+    expect(acumulado.promedio).toBe(75);
+    expect(acumulado.gpa).toBe(2);
   });
 });
 
