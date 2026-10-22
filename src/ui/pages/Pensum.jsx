@@ -133,6 +133,7 @@ export function Pensum() {
       <PanelPromedios
         resumenPromedios={promediosTotales}
         umbralGpaBeca={configuracion.umbrales?.gpaBeca}
+        umbralNotify={configuracion.umbrales?.notify}
       />
       <PanelProyeccion
         cursadas={datos.materiasCursadas}

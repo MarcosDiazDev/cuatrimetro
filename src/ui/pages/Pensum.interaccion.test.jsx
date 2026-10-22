@@ -42,6 +42,11 @@ function montar(almacen = almacenFalso()) {
 
 const abrir = (usuario, nombre) => usuario.click(screen.getByRole('button', { name: nombre }));
 
+const abrirVista = async (usuario, nombre, vista) => {
+  await abrir(usuario, nombre);
+  await usuario.click(screen.getByRole('button', { name: vista }));
+};
+
 const pestana = (numero) =>
   screen.getByRole('tab', { name: new RegExp(`^Cuatrimestre ${numero}:`) });
 
@@ -219,18 +224,46 @@ describe('registrar las notas por periodo', () => {
     return montar(almacen);
   }
 
+  it('cambia entre Estado, Notas y Puntuación con su ayuda de guardado', async () => {
+    const { usuario } = montarConCursada();
+
+    await abrir(usuario, 'Introducción a la elaboración de Algoritmos');
+    const panel = screen.getByRole('dialog');
+    const cabecera = panel.querySelector('header');
+
+    expect(within(cabecera).getByText('En curso')).toBeTruthy();
+    expect(within(cabecera).getByText('Nota: —')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Estado' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(
+      screen.getByText('Elige el estado y pulsa Guardar para aplicar los cambios.'),
+    ).toBeTruthy();
+
+    await usuario.click(screen.getByRole('button', { name: 'Notas' }));
+    expect(screen.getByText('Las evaluaciones se guardan al instante.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Notas' }).getAttribute('aria-pressed')).toBe('true');
+
+    await usuario.click(screen.getByRole('button', { name: 'Puntuación' }));
+    expect(screen.getByText('Ajusta la plantilla y pulsa Guardar puntuación.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Puntuación' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+  });
+
   it('registra un parcial de 20 de 30 y muestra el techo y lo que queda', async () => {
     const { almacen, usuario } = montarConCursada();
 
-    await abrir(usuario, 'Introducción a la elaboración de Algoritmos');
+    await abrirVista(usuario, 'Introducción a la elaboración de Algoritmos', 'Notas');
     expect(screen.getByRole('heading', { name: 'Notas por periodo' })).toBeTruthy();
     expect(screen.getByText(/Asegurados 0 de 100/)).toBeTruthy();
 
+    await usuario.click(screen.getByRole('button', { name: 'Agregar evaluación' }));
     await usuario.selectOptions(screen.getByLabelText('Tipo'), 'parcial');
     await usuario.type(screen.getByLabelText('Nombre'), 'Parcial 1');
     await usuario.type(screen.getByLabelText('Puntos posibles'), '30');
     await usuario.type(screen.getByLabelText('Puntos obtenidos'), '20');
-    await usuario.click(screen.getByRole('button', { name: 'Agregar evaluación' }));
+    await usuario.click(screen.getByRole('button', { name: 'Guardar evaluación' }));
 
     expect(screen.getByText(/Asegurados 20 de 100/)).toBeTruthy();
     expect(screen.getByText(/quedan 70/)).toBeTruthy();
@@ -252,10 +285,17 @@ describe('registrar las notas por periodo', () => {
 
   it('valida la evaluación antes de guardarla y cambia de periodo', async () => {
     const { usuario } = montarConCursada();
-    await abrir(usuario, 'Introducción a la elaboración de Algoritmos');
+    await abrirVista(usuario, 'Introducción a la elaboración de Algoritmos', 'Notas');
 
     await usuario.click(screen.getByRole('button', { name: 'Agregar evaluación' }));
+    expect(screen.getByText('¿Qué evaluación es?')).toBeTruthy();
+    expect(screen.getByText('Resultado')).toBeTruthy();
+
+    await usuario.click(screen.getByRole('button', { name: 'Guardar evaluación' }));
     expect(screen.getByText('Elige el tipo de evaluación')).toBeTruthy();
+
+    await usuario.click(screen.getByRole('button', { name: 'Cancelar evaluación' }));
+    expect(screen.queryByLabelText('Tipo')).toBeNull();
 
     await usuario.click(screen.getByRole('button', { name: 'Periodo 2' }));
     expect(screen.getByText('Sin evaluaciones en este periodo.')).toBeTruthy();
@@ -263,12 +303,13 @@ describe('registrar las notas por periodo', () => {
 
   it('quita una evaluación registrada', async () => {
     const { almacen, usuario } = montarConCursada();
-    await abrir(usuario, 'Introducción a la elaboración de Algoritmos');
+    await abrirVista(usuario, 'Introducción a la elaboración de Algoritmos', 'Notas');
+    await usuario.click(screen.getByRole('button', { name: 'Agregar evaluación' }));
     await usuario.selectOptions(screen.getByLabelText('Tipo'), 'parcial');
     await usuario.type(screen.getByLabelText('Nombre'), 'Parcial 1');
     await usuario.type(screen.getByLabelText('Puntos posibles'), '30');
     await usuario.type(screen.getByLabelText('Puntos obtenidos'), '20');
-    await usuario.click(screen.getByRole('button', { name: 'Agregar evaluación' }));
+    await usuario.click(screen.getByRole('button', { name: 'Guardar evaluación' }));
 
     await usuario.click(screen.getByRole('button', { name: 'Quitar Parcial 1' }));
 
@@ -279,18 +320,22 @@ describe('registrar las notas por periodo', () => {
 
   it('guarda una plantilla que sume 100 y rechaza la que no', async () => {
     const { almacen, usuario } = montarConCursada();
-    await abrir(usuario, 'Introducción a la elaboración de Algoritmos');
+    await abrirVista(usuario, 'Introducción a la elaboración de Algoritmos', 'Puntuación');
+
+    expect(screen.getByText('Suma: 100 / 100')).toBeTruthy();
 
     const parciales = screen.getByLabelText('Parciales');
     await usuario.clear(parciales);
     await usuario.type(parciales, '20');
-    await usuario.click(screen.getByRole('button', { name: 'Guardar plantilla' }));
+    expect(screen.getByText('Suma: 90 / 100')).toBeTruthy();
+    await usuario.click(screen.getByRole('button', { name: 'Guardar puntuación' }));
     expect(screen.getByRole('alert').textContent).toMatch('sumar 100');
 
     const final = screen.getByLabelText('Final');
     await usuario.clear(final);
     await usuario.type(final, '40');
-    await usuario.click(screen.getByRole('button', { name: 'Guardar plantilla' }));
+    expect(screen.getByText('Suma: 100 / 100')).toBeTruthy();
+    await usuario.click(screen.getByRole('button', { name: 'Guardar puntuación' }));
 
     expect(JSON.parse(almacen.getItem(CLAVE)).materiasCursadas[0].plantilla).toEqual({
       parciales: 20,
@@ -341,7 +386,7 @@ describe('semáforo y piso personal', () => {
 
   it('muestra el semáforo, el techo y lo que falta para cada objetivo', async () => {
     const { usuario } = montarConEvaluaciones();
-    await abrir(usuario, 'Introducción a la elaboración de Algoritmos');
+    await abrirVista(usuario, 'Introducción a la elaboración de Algoritmos', 'Notas');
     const panel = screen.getByRole('dialog');
 
     expect(within(panel).getByText('Reprobando')).toBeTruthy();
@@ -361,7 +406,7 @@ describe('semáforo y piso personal', () => {
 
   it('respeta los objetivos configurados', async () => {
     const { usuario } = montarConEvaluaciones({ objetivos: { a: 85, b: 80, c: 75 } });
-    await abrir(usuario, 'Introducción a la elaboración de Algoritmos');
+    await abrirVista(usuario, 'Introducción a la elaboración de Algoritmos', 'Notas');
     const panel = screen.getByRole('dialog');
 
     expect(within(panel).getByText('necesitas 65')).toBeTruthy();
@@ -371,7 +416,7 @@ describe('semáforo y piso personal', () => {
 
   it('se puede desactivar el aviso del piso sin quitar el semáforo', async () => {
     const { usuario } = montarConEvaluaciones({ avisarPiso: false });
-    await abrir(usuario, 'Introducción a la elaboración de Algoritmos');
+    await abrirVista(usuario, 'Introducción a la elaboración de Algoritmos', 'Notas');
     const panel = screen.getByRole('dialog');
 
     expect(within(panel).getByText('Reprobando')).toBeTruthy();

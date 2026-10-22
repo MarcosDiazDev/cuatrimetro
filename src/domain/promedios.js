@@ -6,7 +6,8 @@
  */
 import { estadoLlevaNota } from './cursada.js';
 import { escalaLetra } from './escala.js';
-import { indicePorCodigo } from './pensum.js';
+import { notaDeMateria } from './notas.js';
+import { ESTADOS, indicePorCodigo } from './pensum.js';
 
 /** Promedio por debajo del cual un cuatrimestre genera un notify. */
 export const UMBRAL_NOTIFY = 88;
@@ -26,24 +27,45 @@ function acumular(materias, valorDe) {
 }
 
 /**
- * Materias que cuentan para los promedios: aprobadas y reprobadas con nota
- * final, cruzadas con su pensum para saber los créditos. Las de 0 créditos se
- * descartan porque no pesan.
+ * Materias que cuentan para los promedios: las aprobadas y reprobadas con nota
+ * final y las que están en curso con algo ya evaluado, usando su nota actual.
+ * Así el promedio y el GPA se mueven durante el cuatrimestre. Las retiradas, las
+ * que no tienen nota y las de 0 créditos no cuentan.
  * @param {object[]} cursadas
  * @param {object[]} materias pensum
- * @returns {Array<{ codigo: string, cuatrimestre: string, creditos: number, nota: number }>}
+ * @returns {Array<{ codigo: string, cuatrimestre: string, creditos: number, nota: number, enCurso: boolean }>}
  */
 export function materiasCalificadas(cursadas = [], materias = []) {
   const indice = indicePorCodigo(materias);
   return cursadas
-    .filter((cursada) => estadoLlevaNota(cursada.estado) && typeof cursada.notaFinal === 'number')
+    .filter((cursada) => {
+      if (estadoLlevaNota(cursada.estado)) return typeof cursada.notaFinal === 'number';
+      return cursada.estado === ESTADOS.EN_CURSO;
+    })
     .map((cursada) => ({
       codigo: cursada.codigo,
       cuatrimestre: cursada.cuatrimestreCursado,
       creditos: indice.get(cursada.codigo)?.creditos ?? 0,
-      nota: cursada.notaFinal,
+      nota: notaDeMateria(cursada),
+      enCurso: cursada.estado === ESTADOS.EN_CURSO,
     }))
-    .filter((materia) => materia.creditos > 0);
+    .filter((materia) => materia.creditos > 0 && materia.nota !== null);
+}
+
+/**
+ * Cuatrimestres que siguen abiertos: los que tienen alguna materia en curso.
+ * Un cuatrimestre abierto no genera notify hasta que cierra.
+ * @param {object[]} cursadas
+ * @returns {Set<string>}
+ */
+export function cuatrimestresAbiertos(cursadas = []) {
+  return new Set(
+    cursadas
+      .filter(
+        (cursada) => cursada.estado === ESTADOS.EN_CURSO && Boolean(cursada.cuatrimestreCursado),
+      )
+      .map((cursada) => cursada.cuatrimestreCursado),
+  );
 }
 
 /**
@@ -111,25 +133,29 @@ export function esNotify(promedio, umbral = UMBRAL_NOTIFY) {
 
 /**
  * Promedio y GPA de cada cuatrimestre cursado, con su indicador de notify.
+ * Los cuatrimestres que todavía tienen materias en curso no generan notify.
  * @param {object[]} cursadas
  * @param {object[]} materias pensum
  * @param {{ umbralNotify?: number }} [opciones]
- * @returns {Array<{ cuatrimestre: string, creditos: number, promedio: number | null, gpa: number | null, notify: boolean }>}
+ * @returns {Array<{ cuatrimestre: string, creditos: number, promedio: number | null, gpa: number | null, abierto: boolean, notify: boolean }>}
  */
 export function resumenCuatrimestres(
   cursadas = [],
   materias = [],
   { umbralNotify = UMBRAL_NOTIFY } = {},
 ) {
+  const abiertos = cuatrimestresAbiertos(cursadas);
   return agruparPorCuatrimestre(materiasCalificadas(cursadas, materias)).map(
     ({ cuatrimestre, materias: delCuatrimestre }) => {
       const promedio = promedioBase100(delCuatrimestre);
+      const abierto = abiertos.has(cuatrimestre);
       return {
         cuatrimestre,
         creditos: delCuatrimestre.reduce((total, materia) => total + materia.creditos, 0),
         promedio,
         gpa: gpa(delCuatrimestre),
-        notify: esNotify(promedio, umbralNotify),
+        abierto,
+        notify: !abierto && esNotify(promedio, umbralNotify),
       };
     },
   );
