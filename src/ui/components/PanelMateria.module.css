@@ -104,6 +104,7 @@
   flex-direction: column;
   min-height: 0;
   padding: 14px 20px;
+  overflow-x: hidden;
   overflow-y: auto;
 }
 
@@ -412,7 +413,7 @@
 
 .camposEvaluacion {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
   gap: 10px;
 }
 
@@ -431,7 +432,7 @@
 
 .camposPlantilla {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr));
   gap: 8px;
 }
 
@@ -518,4 +519,13 @@
     padding-bottom: calc(16px + env(safe-area-inset-bottom));
     box-shadow: 0 -10px 20px color-mix(in srgb, #000000 28%, transparent);
   }
+}
+
+/* Los controles se ajustan a su columna en lugar de imponer su ancho natural. */
+.campo input,
+.campo select,
+.campoPlantilla input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
 }
