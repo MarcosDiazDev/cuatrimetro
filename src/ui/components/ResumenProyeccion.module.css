@@ -1,54 +1,19 @@
-/* ── Panel contenedor ─────────────────────────────────────── */
+/* ── Contenedor ───────────────────────────────────────────── */
 .panel {
-  margin: 0 16px;
   border: 1px solid var(--borde);
   border-radius: var(--radio);
   background: var(--superficie);
   overflow: hidden;
 }
 
-/* ── Cabecera / toggle ────────────────────────────────────── */
-.cabecera {
+/* ── Resumen rápido ───────────────────────────────────────── */
+.resumen {
   display: flex;
   align-items: center;
-  gap: 16px;
-  width: 100%;
   padding: 12px 20px;
-  background: none;
-  border: none;
-  color: var(--texto);
-  font: inherit;
-  cursor: pointer;
-  text-align: left;
   flex-wrap: wrap;
 }
 
-.cabecera:hover {
-  background: color-mix(in srgb, var(--acento) 5%, var(--superficie));
-}
-
-.cabecera:focus-visible {
-  outline: 2px solid var(--acento);
-  outline-offset: -2px;
-}
-
-.tituloPanel {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--texto-suave);
-  flex-shrink: 0;
-}
-
-.chevron {
-  margin-left: auto;
-  font-size: 11px;
-  color: var(--texto-suave);
-  flex-shrink: 0;
-}
-
-/* ── Resumen rápido ───────────────────────────────────────── */
 .resumenRapido {
   display: flex;
   align-items: center;
@@ -98,7 +63,7 @@
 /* ── Barras de progreso ───────────────────────────────────── */
 .barras {
   display: grid;
-  grid-template-columns: 1fr 1fr auto;
+  grid-template-columns: 1fr 1fr;
   gap: 16px;
   align-items: end;
 }
@@ -150,13 +115,6 @@
   transition: width 200ms ease;
 }
 
-.formPasantia {
-  display: flex;
-  align-items: end;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
 /* ── Controles ────────────────────────────────────────────── */
 .label {
   font-size: 11px;
@@ -179,28 +137,6 @@
 .input:focus {
   outline: 2px solid var(--acento);
   outline-offset: 1px;
-}
-
-.btnSecundario {
-  padding: 6px 12px;
-  background: none;
-  border: 1px solid var(--borde-fuerte);
-  border-radius: var(--radio-chico);
-  color: var(--texto);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.btnSecundario:hover {
-  border-color: var(--acento);
-  color: var(--acento);
-}
-
-.btnSecundario:focus-visible {
-  outline: 2px solid var(--acento);
-  outline-offset: 2px;
 }
 
 /* ── Selector de vista ────────────────────────────────────── */

@@ -9,6 +9,7 @@ import {
   validarCursada,
 } from '../../domain/cursada.js';
 import { escalaLetra } from '../../domain/escala.js';
+import { sugerirNombre } from '../../domain/nombresEvaluacion.js';
 import {
   ETIQUETAS_SEMAFORO,
   PERIODOS,
@@ -24,6 +25,7 @@ import {
   validarEvaluacion,
   validarPlantilla,
 } from '../../domain/notas.js';
+import { ModoExamen } from './ModoExamen.jsx';
 import estilos from './PanelMateria.module.css';
 
 /** Cuatrimestres que se pueden elegir al marcar una materia. */
@@ -39,8 +41,8 @@ const DIFICULTADES = [
 
 const CAMPOS_PLANTILLA = [
   { campo: 'parciales', etiqueta: 'Parciales' },
-  { campo: 'final', etiqueta: 'Final' },
-  { campo: 'otros', etiqueta: 'Otros' },
+  { campo: 'final', etiqueta: 'Final o proyecto' },
+  { campo: 'otros', etiqueta: 'Asignaciones y prácticas' },
 ];
 
 const VISTAS = [
@@ -173,6 +175,20 @@ export function PanelMateria({
   const cambiarEvaluacion = (campo) => (evento) => {
     const { value } = evento.target;
     setFormEvaluacion((actual) => ({ ...actual, [campo]: value }));
+  };
+
+  // Al elegir el tipo se sugiere el nombre («Parcial 1», «Parcial 2»...), salvo que ya lo hayas escrito.
+  const cambiarTipoEvaluacion = (evento) => {
+    const { value } = evento.target;
+    setFormEvaluacion((actual) => {
+      const sugeridoAntes = sugerirNombre(actual.tipo, evaluaciones);
+      const sinEscribir = actual.nombre === '' || actual.nombre === sugeridoAntes;
+      return {
+        ...actual,
+        tipo: value,
+        nombre: sinEscribir ? sugerirNombre(value, evaluaciones) : actual.nombre,
+      };
+    });
   };
 
   const cambiarPlantilla = (campo) => (evento) => {
@@ -386,6 +402,8 @@ export function PanelMateria({
                 ))}
               </ul>
 
+              <ModoExamen resumen={resumen} />
+
               <div role="group" aria-label="Periodo" className={estilos.periodos}>
                 {PERIODOS.map((numero) => (
                   <button
@@ -434,13 +452,13 @@ export function PanelMateria({
                     <div className={estilos.camposEvaluacion}>
                       <Campo
                         id={`${base}-tipo`}
-                        etiqueta="Tipo"
+                        etiqueta="Tipo de evaluación"
                         error={mostrarErrorEvaluacion('tipo')}
                       >
                         <select
                           id={`${base}-tipo`}
                           value={formEvaluacion.tipo}
-                          onChange={cambiarEvaluacion('tipo')}
+                          onChange={cambiarTipoEvaluacion}
                           aria-invalid={Boolean(mostrarErrorEvaluacion('tipo'))}
                         >
                           <option value="">Elige…</option>
@@ -453,12 +471,13 @@ export function PanelMateria({
                       </Campo>
                       <Campo
                         id={`${base}-nombre-evaluacion`}
-                        etiqueta="Nombre"
+                        etiqueta="Nombre de la evaluación"
                         error={mostrarErrorEvaluacion('nombre')}
                       >
                         <input
                           id={`${base}-nombre-evaluacion`}
                           type="text"
+                          placeholder="Ej.: Parcial 1, Práctica 3"
                           value={formEvaluacion.nombre}
                           onChange={cambiarEvaluacion('nombre')}
                           aria-invalid={Boolean(mostrarErrorEvaluacion('nombre'))}
@@ -485,7 +504,7 @@ export function PanelMateria({
                     <div className={estilos.camposEvaluacion}>
                       <Campo
                         id={`${base}-posibles`}
-                        etiqueta="Puntos posibles"
+                        etiqueta="Vale (puntos)"
                         error={mostrarErrorEvaluacion('posibles')}
                       >
                         <input
@@ -501,7 +520,7 @@ export function PanelMateria({
                       </Campo>
                       <Campo
                         id={`${base}-obtenidos`}
-                        etiqueta="Puntos obtenidos"
+                        etiqueta="Sacaste (puntos)"
                         error={mostrarErrorEvaluacion('obtenidos')}
                       >
                         <input

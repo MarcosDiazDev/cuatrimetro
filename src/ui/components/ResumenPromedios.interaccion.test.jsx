@@ -4,7 +4,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import pensum from '../../data/pensum.json';
 import { resumenPromedios } from '../../domain/promedios.js';
-import { PanelPromedios } from './PanelPromedios.jsx';
+import { ResumenPromedios } from './ResumenPromedios.jsx';
 
 const { materias } = pensum;
 
@@ -46,33 +46,30 @@ const CUATRO_C = [
 
 function montar(cursadas = CUATRO_A, props = {}, opciones = {}) {
   render(
-    <PanelPromedios resumenPromedios={resumenPromedios(cursadas, materias, opciones)} {...props} />,
+    <ResumenPromedios
+      resumenPromedios={resumenPromedios(cursadas, materias, opciones)}
+      {...props}
+    />,
   );
   return userEvent.setup();
 }
 
-const toggle = () => screen.getByRole('button', { name: /Promedios y beca/ });
-
-async function abrir(usuario) {
-  await usuario.click(toggle());
-}
+const region = () => screen.getByRole('region', { name: 'Promedios y guardián de la beca' });
 
 afterEach(cleanup);
 
-describe('PanelPromedios: cabecera y cuatrimestres', () => {
-  it('resume promedio, GPA, notify y margen en la cabecera', () => {
+describe('ResumenPromedios: resumen y cuatrimestres', () => {
+  it('resume promedio, GPA, notify y margen', () => {
     montar();
 
-    expect(toggle().getAttribute('aria-expanded')).toBe('false');
-    expect(toggle().textContent).toMatch('100.0');
-    expect(toggle().textContent).toMatch('4.00');
-    expect(toggle().textContent).toMatch('0/3');
-    expect(toggle().textContent).toMatch('+0.20');
+    expect(screen.getByText('0/3')).toBeTruthy();
+    expect(screen.getAllByText('100.0').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('4.00').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('+0.20').length).toBeGreaterThan(0);
   });
 
-  it('abre el detalle por cuatrimestre y el acumulado', async () => {
-    const usuario = montar();
-    await abrir(usuario);
+  it('muestra el detalle por cuatrimestre y el acumulado', () => {
+    montar();
 
     expect(screen.getByRole('heading', { name: 'Por cuatrimestre' })).toBeTruthy();
     expect(screen.getByText('2026-1')).toBeTruthy();
@@ -82,36 +79,32 @@ describe('PanelPromedios: cabecera y cuatrimestres', () => {
     expect(screen.queryByLabelText('Notify')).toBeNull();
   });
 
-  it('sin materias calificadas invita a marcar la primera', async () => {
-    const usuario = montar([]);
+  it('sin materias calificadas invita a marcar la primera', () => {
+    montar([]);
 
-    expect(toggle().textContent).toMatch('Sin materias calificadas aún');
-    await abrir(usuario);
+    expect(screen.getByText('Sin materias calificadas aún')).toBeTruthy();
     expect(
       screen.getByText('Marca tus primeras materias con nota para ver tus promedios.'),
     ).toBeTruthy();
   });
 });
 
-describe('PanelPromedios: GPA en vivo y notify', () => {
-  it('suma la nota actual de una materia en curso al promedio y al GPA', async () => {
-    const usuario = montar([
+describe('ResumenPromedios: GPA en vivo y notify', () => {
+  it('suma la nota actual de una materia en curso al promedio y al GPA', () => {
+    montar([
       aprobada('TI-101', 100),
       enCurso('TDS-001', '2026-2', [
         { id: 'e1', periodo: 1, tipo: 'parcial', posibles: 30, obtenidos: 24 },
       ]),
     ]);
 
-    expect(toggle().textContent).toMatch('90.0');
-    expect(toggle().textContent).toMatch('3.50');
-
-    await abrir(usuario);
+    expect(screen.getAllByText('90.0').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('3.50').length).toBeGreaterThan(0);
     expect(screen.getByLabelText('Cuatrimestre en curso')).toBeTruthy();
   });
 
-  it('usa el umbral de notify recibido por props', async () => {
-    const usuario = montar(CUATRO_B, { umbralNotify: 80 }, { umbralNotify: 80 });
-    await abrir(usuario);
+  it('usa el umbral de notify recibido por props', () => {
+    montar(CUATRO_B, { umbralNotify: 80 }, { umbralNotify: 80 });
 
     expect(screen.getByText('0 de 3 notify')).toBeTruthy();
     expect(
@@ -121,9 +114,8 @@ describe('PanelPromedios: GPA en vivo y notify', () => {
     ).toBeTruthy();
   });
 
-  it('marca notify en un cuatrimestre cerrado bajo el umbral', async () => {
-    const usuario = montar(CUATRO_B, { umbralNotify: 90 }, { umbralNotify: 90 });
-    await abrir(usuario);
+  it('marca notify en un cuatrimestre cerrado bajo el umbral', () => {
+    montar(CUATRO_B, { umbralNotify: 90 }, { umbralNotify: 90 });
 
     expect(screen.getByText('1 de 3 notify')).toBeTruthy();
     expect(screen.getByLabelText('Notify')).toBeTruthy();
@@ -134,15 +126,14 @@ describe('PanelPromedios: GPA en vivo y notify', () => {
     ).toBeTruthy();
   });
 
-  it('no marca notify mientras el cuatrimestre sigue abierto', async () => {
+  it('no marca notify mientras el cuatrimestre sigue abierto', () => {
     const abierta = [
       aprobada('TI-101', 85),
       enCurso('TDS-001', '2026-1', [
         { id: 'e1', periodo: 1, tipo: 'parcial', posibles: 30, obtenidos: 15 },
       ]),
     ];
-    const usuario = montar(abierta, { umbralNotify: 88 }, { umbralNotify: 88 });
-    await abrir(usuario);
+    montar(abierta, { umbralNotify: 88 }, { umbralNotify: 88 });
 
     expect(screen.getByLabelText('Cuatrimestre en curso')).toBeTruthy();
     expect(screen.queryByLabelText('Notify')).toBeNull();
@@ -150,29 +141,26 @@ describe('PanelPromedios: GPA en vivo y notify', () => {
   });
 });
 
-describe('PanelPromedios: guardián de la beca', () => {
-  it('protege la beca cuando el GPA alcanza el mínimo', async () => {
-    const usuario = montar();
-    await abrir(usuario);
+describe('ResumenPromedios: guardián de la beca', () => {
+  it('protege la beca cuando el GPA alcanza el mínimo', () => {
+    montar();
 
     expect(screen.getByText('Beca protegida')).toBeTruthy();
     expect(screen.queryByText('Créditos en A para volver')).toBeNull();
   });
 
-  it('calcula los créditos en A que faltan cuando el GPA está bajo', async () => {
-    const usuario = montar(CUATRO_C);
-    await abrir(usuario);
+  it('calcula los créditos en A que faltan cuando el GPA está bajo', () => {
+    montar(CUATRO_C);
 
     expect(screen.getByText('Créditos en A para volver')).toBeTruthy();
-    expect(toggle().textContent).toMatch('-1.80');
+    expect(screen.getAllByText('-1.80').length).toBeGreaterThan(0);
     expect(screen.queryByText('Beca protegida')).toBeNull();
   });
 });
 
-describe('PanelPromedios: simulador «¿y si?»', () => {
+describe('ResumenPromedios: simulador «¿y si?»', () => {
   it('proyecta el GPA al añadir una materia hipotética y la quita', async () => {
     const usuario = montar(CUATRO_B);
-    await abrir(usuario);
 
     const creditos = screen.getByLabelText('Créditos de la materia hipotética');
     await usuario.clear(creditos);
@@ -190,7 +178,6 @@ describe('PanelPromedios: simulador «¿y si?»', () => {
 
   it('acumula varias hipótesis y las limpia de una vez', async () => {
     const usuario = montar(CUATRO_B);
-    await abrir(usuario);
 
     await usuario.click(screen.getByRole('button', { name: '+ Añadir' }));
     await usuario.click(screen.getByRole('button', { name: '+ Añadir' }));
@@ -203,7 +190,6 @@ describe('PanelPromedios: simulador «¿y si?»', () => {
 
   it('no añade hipótesis con créditos inválidos', async () => {
     const usuario = montar(CUATRO_B);
-    await abrir(usuario);
 
     const creditos = screen.getByLabelText('Créditos de la materia hipotética');
     await usuario.clear(creditos);
@@ -214,16 +200,12 @@ describe('PanelPromedios: simulador «¿y si?»', () => {
   });
 });
 
-describe('PanelPromedios: accesibilidad', () => {
-  it('el cuerpo solo existe cuando el panel está abierto', async () => {
-    const usuario = montar();
-    expect(screen.queryByRole('heading', { name: 'Por cuatrimestre' })).toBeNull();
+describe('ResumenPromedios: accesibilidad', () => {
+  it('mantiene el detalle visible dentro de la región', () => {
+    montar();
 
-    await abrir(usuario);
-    const region = screen.getByRole('region', { name: 'Promedios y guardián de la beca' });
-    expect(within(region).getByRole('heading', { name: 'Guardián de la beca' })).toBeTruthy();
-
-    await usuario.click(toggle());
-    expect(screen.queryByRole('heading', { name: 'Por cuatrimestre' })).toBeNull();
+    expect(within(region()).getByRole('heading', { name: 'Por cuatrimestre' })).toBeTruthy();
+    expect(within(region()).getByRole('heading', { name: 'Guardián de la beca' })).toBeTruthy();
+    expect(within(region()).getByRole('heading', { name: 'Simulador «¿y si?»' })).toBeTruthy();
   });
 });

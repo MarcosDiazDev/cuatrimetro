@@ -1,47 +1,38 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import pensum from '../../data/pensum.json';
-import { PanelProyeccion } from './PanelProyeccion.jsx';
+import { ResumenProyeccion } from './ResumenProyeccion.jsx';
 
 const { materias, horasPasantia } = pensum;
 
 afterEach(cleanup);
 
 function montar(props = {}) {
-  const onCambiarPasantia = vi.fn();
   render(
-    <PanelProyeccion
+    <ResumenProyeccion
       cursadas={[]}
       materias={materias}
       horasPasantia={horasPasantia}
       horasPasantiaAcumuladas={0}
-      onCambiarPasantia={onCambiarPasantia}
       {...props}
     />,
   );
-  return { usuario: userEvent.setup(), onCambiarPasantia };
+  return { usuario: userEvent.setup() };
 }
 
-/** Abre el panel y devuelve el usuario. */
-async function abrir(props = {}) {
-  const contexto = montar(props);
-  await contexto.usuario.click(screen.getByRole('button', { name: /Proyección y selección/ }));
-  return contexto;
-}
-
-describe('PanelProyeccion: cabecera y progreso', () => {
+describe('ResumenProyeccion: resumen y progreso', () => {
   it('resume los créditos, el avance y las materias disponibles', () => {
     montar();
-    const toggle = screen.getByRole('button', { name: /Proyección y selección/ });
-    expect(toggle.textContent).toMatch('0/150');
-    expect(toggle.textContent).toMatch('9');
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+
+    expect(screen.getByText('0/150')).toBeTruthy();
+    expect(screen.getByText('disponibles').previousElementSibling.textContent).toBe('12');
+    expect(screen.getByRole('region', { name: 'Proyección y selección de materias' })).toBeTruthy();
   });
 
-  it('muestra las barras de créditos y de pasantía al abrir', async () => {
-    await abrir();
+  it('muestra las barras de créditos y de pasantía', () => {
+    montar();
 
     const creditos = screen.getByRole('progressbar', { name: 'Créditos aprobados' });
     expect(creditos.getAttribute('aria-valuenow')).toBe('0');
@@ -52,39 +43,18 @@ describe('PanelProyeccion: cabecera y progreso', () => {
     expect(screen.getByText('0 / 400 h')).toBeTruthy();
   });
 
-  it('refleja las horas de pasantía ya acumuladas', async () => {
-    await abrir({ horasPasantiaAcumuladas: 200 });
+  it('refleja las horas de pasantía ya acumuladas', () => {
+    montar({ horasPasantiaAcumuladas: 200 });
 
     expect(screen.getByText('200 / 400 h')).toBeTruthy();
     const pasantia = screen.getByRole('progressbar', { name: 'Horas de pasantía' });
     expect(pasantia.getAttribute('aria-valuenow')).toBe('50');
   });
-
-  it('guarda las horas de pasantía que se escriben', async () => {
-    const { usuario, onCambiarPasantia } = await abrir();
-
-    const input = screen.getByLabelText('Horas acumuladas');
-    await usuario.clear(input);
-    await usuario.type(input, '120');
-    await usuario.click(screen.getByRole('button', { name: 'Guardar horas' }));
-
-    expect(onCambiarPasantia).toHaveBeenCalledWith(120);
-  });
-
-  it('no guarda horas inválidas', async () => {
-    const { usuario, onCambiarPasantia } = await abrir();
-
-    const input = screen.getByLabelText('Horas acumuladas');
-    await usuario.clear(input);
-    await usuario.click(screen.getByRole('button', { name: 'Guardar horas' }));
-
-    expect(onCambiarPasantia).not.toHaveBeenCalled();
-  });
 });
 
-describe('PanelProyeccion: disponibles y bloqueadas', () => {
-  it('separa las materias según sus prerrequisitos', async () => {
-    await abrir();
+describe('ResumenProyeccion: disponibles y bloqueadas', () => {
+  it('separa las materias según sus prerrequisitos', () => {
+    montar();
 
     const disponibles = screen.getByRole('region', { name: 'Materias disponibles' });
     expect(within(disponibles).getByText('TI-101')).toBeTruthy();
@@ -96,8 +66,8 @@ describe('PanelProyeccion: disponibles y bloqueadas', () => {
     expect(within(bloqueadas).getByText('Falta TI-101, TDS-001')).toBeTruthy();
   });
 
-  it('una materia deja de estar bloqueada cuando se aprueban sus prerrequisitos', async () => {
-    await abrir({
+  it('una materia deja de estar bloqueada cuando se aprueban sus prerrequisitos', () => {
+    montar({
       cursadas: [
         { codigo: 'TI-101', estado: 'aprobada', notaFinal: 90, cuatrimestreCursado: '2026-1' },
         { codigo: 'TDS-001', estado: 'aprobada', notaFinal: 90, cuatrimestreCursado: '2026-1' },
@@ -113,9 +83,9 @@ describe('PanelProyeccion: disponibles y bloqueadas', () => {
   });
 });
 
-describe('PanelProyeccion: ruta crítica y mapa', () => {
+describe('ResumenProyeccion: ruta crítica y mapa', () => {
   it('muestra la ruta crítica con pasos y dependientes', async () => {
-    const { usuario } = await abrir();
+    const { usuario } = montar();
 
     await usuario.click(screen.getByRole('button', { name: 'Ruta crítica' }));
 
@@ -125,7 +95,7 @@ describe('PanelProyeccion: ruta crítica y mapa', () => {
   });
 
   it('dibuja el mapa de prerrequisitos con sus estados', async () => {
-    const { usuario } = await abrir();
+    const { usuario } = montar();
 
     await usuario.click(screen.getByRole('button', { name: 'Mapa' }));
 
@@ -136,9 +106,9 @@ describe('PanelProyeccion: ruta crítica y mapa', () => {
   });
 });
 
-describe('PanelProyeccion: proyección de graduación', () => {
+describe('ResumenProyeccion: proyección de graduación', () => {
   it('compara las cargas baja, media, alta y el ritmo propio', async () => {
-    const { usuario } = await abrir();
+    const { usuario } = montar();
 
     await usuario.click(screen.getByRole('button', { name: 'Graduación' }));
 
@@ -150,7 +120,7 @@ describe('PanelProyeccion: proyección de graduación', () => {
   });
 
   it('con historial calcula el ritmo real', async () => {
-    const { usuario } = await abrir({
+    const { usuario } = montar({
       cursadas: [
         { codigo: 'TI-101', estado: 'aprobada', notaFinal: 90, cuatrimestreCursado: '2026-1' },
         { codigo: 'TDS-001', estado: 'aprobada', notaFinal: 90, cuatrimestreCursado: '2026-1' },
@@ -167,9 +137,9 @@ describe('PanelProyeccion: proyección de graduación', () => {
   });
 });
 
-describe('PanelProyeccion: asistente y Plan B', () => {
+describe('ResumenProyeccion: asistente y Plan B', () => {
   it('recomienda un Plan A que respeta la carga y deja alternativas en el Plan B', async () => {
-    const { usuario } = await abrir();
+    const { usuario } = montar();
 
     await usuario.click(screen.getByRole('button', { name: 'Asistente' }));
 
@@ -179,7 +149,7 @@ describe('PanelProyeccion: asistente y Plan B', () => {
   });
 
   it('cambia el Plan A al elegir la carga baja', async () => {
-    const { usuario } = await abrir();
+    const { usuario } = montar();
     await usuario.click(screen.getByRole('button', { name: 'Asistente' }));
 
     await usuario.selectOptions(screen.getByLabelText('Carga por cuatrimestre'), '12');
@@ -190,7 +160,7 @@ describe('PanelProyeccion: asistente y Plan B', () => {
   });
 
   it('cambia el orden de prioridad con la carga de seguridad', async () => {
-    const { usuario } = await abrir();
+    const { usuario } = montar();
     await usuario.click(screen.getByRole('button', { name: 'Asistente' }));
 
     const antes = screen

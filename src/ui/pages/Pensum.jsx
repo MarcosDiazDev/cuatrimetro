@@ -6,25 +6,41 @@ import {
   resumenCreditos,
   resumenCuatrimestre,
 } from '../../domain/pensum.js';
-import { resumenPromedios } from '../../domain/promedios.js';
-import { descargar, importarExpediente, textoExportacion } from '../../storage/archivos.js';
 import { useExpediente } from '../../state/expedienteContext.js';
 import { ACCIONES } from '../../state/expedienteReducer.js';
-import { AccionesExpediente } from '../components/AccionesExpediente.jsx';
 import { Cuatrimestre } from '../components/Cuatrimestre.jsx';
 import { Encabezado } from '../components/Encabezado.jsx';
 import { FranjaCuatrimestres } from '../components/FranjaCuatrimestres.jsx';
 import { idPanelCuatrimestre, idPestana } from '../components/idsCuatrimestre.js';
 import { PanelMateria } from '../components/PanelMateria.jsx';
-import { PanelPromedios } from '../components/PanelPromedios.jsx';
-import { PanelProyeccion } from '../components/PanelProyeccion.jsx';
+import { useResumenPromedios } from '../hooks/useResumenPromedios.js';
 import estilos from './Pensum.module.css';
+
+const CLAVE_ACTIVO = 'cuatrimetro:cuatrimestre-activo';
+
+/** Cuatrimestre que se abre: el guardado, el que tiene materias en curso o el primero pendiente. */
+function cuatrimestreInicial(resumenes) {
+  if (typeof window !== 'undefined') {
+    try {
+      const guardado = window.sessionStorage.getItem(CLAVE_ACTIVO);
+      if (guardado !== null) {
+        const numero = Number(guardado);
+        if (resumenes.some((resumen) => resumen.cuatrimestre === numero)) return numero;
+      }
+    } catch {
+      // Sin sessionStorage se usa la selección automática.
+    }
+  }
+  const enCurso = resumenes.find((r) => r.enCurso > 0);
+  if (enCurso) return enCurso.cuatrimestre;
+  const pendiente = resumenes.find((r) => r.aprobados < r.total);
+  return (pendiente ?? resumenes[0])?.cuatrimestre ?? null;
+}
 
 /** Pantalla principal: el pensum completo, cuatrimestre por cuatrimestre. */
 export function Pensum() {
   const { datos, dispatch } = useExpediente();
   const [abierta, setAbierta] = useState(null);
-  const [errorImportacion, setErrorImportacion] = useState(null);
   const { materias, carrera } = pensum;
 
   const grupos = pensumPorCuatrimestre(materias);
@@ -37,26 +53,25 @@ export function Pensum() {
     resumenCuatrimestre(grupo.cuatrimestre, grupo.materias, datos.materiasCursadas),
   );
 
-  // Promedios de la Fase 4: acumulado, por cuatrimestre cursado y notify
-  const { configuracion } = datos;
-  const promediosTotales = resumenPromedios(datos.materiasCursadas, materias, {
-    umbralNotify: configuracion.umbrales?.notify,
-    maximo: 3,
-  });
+  // Promedios compartidos con la página /promedios
+  const promediosTotales = useResumenPromedios();
 
   // Índice de promedios por cuatrimestre cursado (ej. "2026-1") para enriquecer la franja
   const promediosPorCuatCursado = new Map(
     promediosTotales.porCuatrimestre.map((r) => [r.cuatrimestre, r]),
   );
 
-  // Al abrir: el cuatrimestre con materias en curso; si no, el primero que
-  // todavía tenga pendientes; y si todo está aprobado, el primero.
-  const [activo, setActivo] = useState(() => {
-    const enCurso = resumenes.find((r) => r.enCurso > 0);
-    if (enCurso) return enCurso.cuatrimestre;
-    const pendiente = resumenes.find((r) => r.aprobados < r.total);
-    return (pendiente ?? resumenes[0])?.cuatrimestre ?? null;
-  });
+  const [activo, setActivo] = useState(() => cuatrimestreInicial(resumenes));
+
+  const elegirCuatrimestre = (numero) => {
+    setActivo(numero);
+    if (typeof window === 'undefined') return;
+    try {
+      window.sessionStorage.setItem(CLAVE_ACTIVO, String(numero));
+    } catch {
+      // Sin sessionStorage se mantiene la selección en memoria.
+    }
+  };
 
   const guardar = (cursada) => {
     dispatch({ tipo: ACCIONES.MARCAR_MATERIA, materia: cursada });
@@ -78,23 +93,6 @@ export function Pensum() {
 
   const cambiarPlantilla = (plantilla) => {
     dispatch({ tipo: ACCIONES.ACTUALIZAR_PLANTILLA, codigo: abierta.codigo, plantilla });
-  };
-
-  const exportar = () => {
-    setErrorImportacion(null);
-    descargar(textoExportacion(datos));
-  };
-
-  const importar = async (archivo) => {
-    try {
-      const importado = await importarExpediente(archivo);
-      if (window.confirm('El archivo reemplazará tu expediente actual. ¿Continuar?')) {
-        dispatch({ tipo: ACCIONES.REEMPLAZAR_EXPEDIENTE, expediente: importado });
-        setErrorImportacion(null);
-      }
-    } catch (e) {
-      setErrorImportacion(`No se pudo importar: ${e.message}`);
-    }
   };
 
   // Para la franja: busca el cuatrimestre cursado más reciente de las materias
@@ -128,19 +126,7 @@ export function Pensum() {
         resumen={resumen}
         gpa={promediosTotales.acumulado.gpa}
         promedio={promediosTotales.acumulado.promedio}
-      />
-      <AccionesExpediente onExportar={exportar} onImportar={importar} error={errorImportacion} />
-      <PanelPromedios
-        resumenPromedios={promediosTotales}
-        umbralGpaBeca={configuracion.umbrales?.gpaBeca}
-        umbralNotify={configuracion.umbrales?.notify}
-      />
-      <PanelProyeccion
-        cursadas={datos.materiasCursadas}
-        materias={materias}
-        horasPasantia={pensum.horasPasantia}
-        horasPasantiaAcumuladas={configuracion.pasantiaHorasAcumuladas ?? 0}
-        onCambiarPasantia={(horas) => dispatch({ tipo: ACCIONES.ACTUALIZAR_PASANTIA, horas })}
+        notify={promediosTotales.notificaciones}
       />
       <FranjaCuatrimestres
         cuatrimestres={grupos.map((grupo, i) => ({
@@ -149,7 +135,7 @@ export function Pensum() {
           promedioInfo: promedioInfoPorNumero(grupo.cuatrimestre),
         }))}
         activo={activo}
-        onElegir={setActivo}
+        onElegir={elegirCuatrimestre}
       />
       <main
         className={estilos.contenido}

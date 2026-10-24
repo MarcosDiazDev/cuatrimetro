@@ -1,0 +1,13 @@
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .app {
+    padding-bottom: calc(54px + env(safe-area-inset-bottom));
+  }
+}
