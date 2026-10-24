@@ -1,0 +1,17 @@
+.enlace {
+  padding: 6px 0;
+  color: var(--acento);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--acento) 45%, transparent);
+}
+
+.enlace:hover {
+  border-bottom-color: var(--acento);
+}
+
+.enlace:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}

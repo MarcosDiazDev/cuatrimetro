@@ -1,0 +1,118 @@
+.barra {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  border-bottom: 1px solid var(--borde);
+  background: color-mix(in srgb, var(--fondo) 88%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.interior {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 8px 16px;
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--texto);
+  text-decoration: none;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.marca:focus-visible,
+.enlace:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+
+.punto {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--marca);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--marca) 18%, transparent);
+}
+
+.marcaTexto {
+  font-size: 15px;
+}
+
+.lista {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.enlace {
+  display: block;
+  padding: 7px 12px;
+  border-radius: 999px;
+  color: var(--texto-suave);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.enlace:hover {
+  color: var(--texto);
+  background: var(--superficie);
+}
+
+.enlace[aria-current='page'] {
+  color: var(--acento);
+  background: color-mix(in srgb, var(--acento) 12%, transparent);
+}
+
+@media (max-width: 640px) {
+  .barra {
+    position: fixed;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    border-top: 1px solid var(--borde);
+    border-bottom: none;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .interior {
+    justify-content: center;
+    padding: 6px 8px;
+  }
+
+  .marca {
+    display: none;
+  }
+
+  .lista {
+    justify-content: space-around;
+    width: 100%;
+    max-width: 520px;
+    gap: 2px;
+  }
+
+  .lista li {
+    flex: 1;
+  }
+
+  .enlace {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 6px;
+    font-size: 11px;
+  }
+}

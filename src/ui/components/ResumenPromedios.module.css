@@ -1,54 +1,20 @@
-/* ── Panel contenedor ─────────────────────────────────────── */
+/* ── Contenedor ───────────────────────────────────────────── */
 .panel {
-  margin: 0 16px;
   border: 1px solid var(--borde);
   border-radius: var(--radio);
   background: var(--superficie);
   overflow: hidden;
 }
 
-/* ── Cabecera / toggle ────────────────────────────────────── */
-.cabecera {
+/* ── Resumen rápido ───────────────────────────────────────── */
+.resumen {
   display: flex;
   align-items: center;
-  gap: 16px;
-  width: 100%;
+  gap: 12px;
   padding: 12px 20px;
-  background: none;
-  border: none;
-  color: var(--texto);
-  font: inherit;
-  cursor: pointer;
-  text-align: left;
   flex-wrap: wrap;
 }
 
-.cabecera:hover {
-  background: color-mix(in srgb, var(--acento) 5%, var(--superficie));
-}
-
-.cabecera:focus-visible {
-  outline: 2px solid var(--acento);
-  outline-offset: -2px;
-}
-
-.tituloPanel {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--texto-suave);
-  flex-shrink: 0;
-}
-
-.chevron {
-  margin-left: auto;
-  font-size: 11px;
-  color: var(--texto-suave);
-  flex-shrink: 0;
-}
-
-/* ── Resumen rápido en la cabecera ───────────────────────── */
 .resumenRapido {
   display: flex;
   align-items: center;

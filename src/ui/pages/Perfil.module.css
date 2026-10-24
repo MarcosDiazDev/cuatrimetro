@@ -1,0 +1,174 @@
+.tarjeta {
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--superficie);
+  overflow: hidden;
+}
+
+.cabeceraTarjeta {
+  padding: 16px 20px 0;
+}
+
+.tituloTarjeta {
+  font-size: 16px;
+}
+
+.ayuda {
+  margin: 4px 0 0;
+  color: var(--texto-suave);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 20px 20px;
+}
+
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+}
+
+.subtitulo {
+  margin: 2px 0 -4px;
+  color: var(--texto-suave);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.etiqueta {
+  color: var(--texto-suave);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.input {
+  width: 100%;
+  padding: 8px 10px;
+  background: var(--superficie-alta);
+  border: 1px solid var(--borde-fuerte);
+  border-radius: var(--radio-chico);
+  color: var(--texto);
+  font: inherit;
+  font-size: 14px;
+  min-width: 0;
+}
+
+.input:focus {
+  outline: 2px solid var(--acento);
+  outline-offset: 1px;
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--reprobada);
+}
+
+.errorCampo {
+  color: var(--error);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.errorResumen {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--reprobada);
+  background: color-mix(in srgb, var(--reprobada) 8%, transparent);
+  border-radius: 4px;
+  color: var(--texto);
+  font-size: 12px;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--texto);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--marca);
+}
+
+.acciones,
+.filaHoras {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.filaHoras .campo {
+  width: min(260px, 100%);
+}
+
+.btnPrimario,
+.btnSecundario {
+  padding: 8px 14px;
+  border-radius: var(--radio-chico);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btnPrimario {
+  border: 1px solid var(--marca);
+  background: var(--marca);
+  color: #fff;
+}
+
+.btnPrimario:hover {
+  background: var(--marca-clara);
+}
+
+.btnSecundario {
+  border: 1px solid var(--borde-fuerte);
+  background: transparent;
+  color: var(--texto);
+}
+
+.btnSecundario:hover {
+  border-color: var(--acento);
+  color: var(--acento);
+}
+
+.btnPrimario:focus-visible,
+.btnSecundario:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+
+.estado {
+  color: var(--aprobada);
+  font-size: 12px;
+}
+
+@media (min-width: 720px) {
+  .cabeceraTarjeta {
+    padding: 20px 24px 0;
+  }
+
+  .formulario {
+    padding: 18px 24px 24px;
+  }
+}
