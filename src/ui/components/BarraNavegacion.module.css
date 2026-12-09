@@ -100,19 +100,27 @@
   .lista {
     justify-content: space-around;
     width: 100%;
-    max-width: 520px;
-    gap: 2px;
+    max-width: 620px;
+    gap: 1px;
   }
 
   .lista li {
     flex: 1;
+    min-width: 0;
   }
 
   .enlace {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 8px 6px;
-    font-size: 11px;
+    padding: 8px 4px;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 360px) {
+  .enlace {
+    padding: 8px 2px;
+    font-size: 9px;
   }
 }

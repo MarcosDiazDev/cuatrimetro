@@ -2,7 +2,7 @@
 
 Tracker universitario para estudiantes del ITLA, hecho para la carrera de **Tecnólogo en Desarrollo de Software**. Responde en cualquier momento a tres preguntas: **dónde estoy parado, qué me falta y qué me juego**. Cubre las notas por periodo, los promedios, las reglas de la beca, los prerrequisitos, el horario y la proyección de graduación.
 
-> **Estado:** en desarrollo. La versión 1 es de uso personal. La **Fase 2 está terminada**: base de datos, cálculo, estado central, pantalla del pensum, tablero responsive con la franja de cuatrimestres, panel para marcar una materia y exportar/importar el expediente desde la interfaz. La **Fase 3 también**: evaluaciones por periodo, plantilla de puntuación editable, techo, lo que falta para 90, 80 y 70, semáforo por materia y aviso del piso personal. La **Fase 4**: promedio base 100 y GPA por cuatrimestre y acumulado, indicador de notify y contador 0 de 3, guardián de la beca con margen y cálculo inverso, y simulador «¿y si?». El promedio y el GPA se calculan en vivo, con lo evaluado de las materias en curso, y el notify solo se genera cuando el cuatrimestre cierra. Y la **Fase 5**: materias disponibles y bloqueadas por prerrequisitos, importancia y ruta crítica, mapa de prerrequisitos, proyección de graduación con cuatro ritmos, barra de progreso con créditos y horas de pasantía, y asistente de selección con Plan A y Plan B. La **Fase 5c** reorganiza la app en páginas con router propio: `/` (pensum), `/promedios`, `/proyeccion` y `/perfil`, con barra de navegación y estado compartido. La **Fase 6** está en curso: secciones candidatas por materia, detección de choques, semana tipo, calendario de evaluaciones y exportación `.ics` para Google Calendar; falta el aviso de notas sin registrar.
+> **Estado:** en desarrollo. La versión 1 es de uso personal. La **Fase 2 está terminada**: base de datos, cálculo, estado central, pantalla del pensum, tablero responsive con la franja de cuatrimestres, panel para marcar una materia y exportar/importar el expediente desde la interfaz. La **Fase 3 también**: evaluaciones por periodo, plantilla de puntuación editable, techo, lo que falta para 90, 80 y 70, semáforo por materia y aviso del piso personal. La **Fase 4**: promedio base 100 y GPA por cuatrimestre y acumulado, indicador de notify y contador 0 de 3, guardián de la beca con margen y cálculo inverso, y simulador «¿y si?». El promedio y el GPA se calculan en vivo, con lo evaluado de las materias en curso, y el notify solo se genera cuando el cuatrimestre cierra. Y la **Fase 5**: materias disponibles y bloqueadas por prerrequisitos, importancia y ruta crítica, mapa de prerrequisitos, proyección de graduación con cuatro ritmos, barra de progreso con créditos y horas de pasantía, y asistente de selección con Plan A y Plan B. La **Fase 5c** reorganiza la app en páginas con router propio: `/` (pensum), `/promedios`, `/proyeccion` y `/perfil`, con barra de navegación y estado compartido. La **Fase 6** agrega secciones candidatas por materia, detección de choques, semana tipo, calendario de evaluaciones, exportación `.ics` para Google Calendar y aviso de materias en curso sin notas registradas. La **Fase 7** suma el historial por cuatrimestre con gráfica de evolución, hitos de carrera, rachas y logros.
 
 ## Estado del proyecto
 
@@ -13,8 +13,8 @@ Tracker universitario para estudiantes del ITLA, hecho para la carrera de **Tecn
 | 3    | Notas por periodo y «trabajas por X»               | Hecha                                              |
 | 4    | Promedios, GPA y guardián de la beca               | Hecha                                              |
 | 5    | Proyección, prerrequisitos y selección de materias | Hecha                                              |
-| 6    | Horario y calendario                               | En curso (falta el aviso de notas sin registrar)   |
-| 7    | Historial, hitos y rachas                          | Pendiente                                          |
+| 6    | Horario y calendario                               | Hecha                                              |
+| 7    | Historial, hitos y rachas                          | Hecha                                              |
 | 8    | Extras: PWA, escaneo del horario, nube             | Pendiente                                          |
 
 **Fase 2, tarea por tarea:**
@@ -58,7 +58,7 @@ Tracker universitario para estudiantes del ITLA, hecho para la carrera de **Tecn
 
 **Fase 5c, tarea por tarea:**
 
-- [x] 1. Router propio y rutas `/`, `/promedios`, `/proyeccion` y `/perfil` (Fase 6 suma `/horario`)
+- [x] 1. Router propio y rutas `/`, `/promedios`, `/proyeccion` y `/perfil` (Fase 6 suma `/horario` y Fase 7 `/historial`)
 - [x] 2. Barra de navegación, páginas y encabezado con enlaces
 - [x] 3. Promedios y proyección como páginas, sin paneles plegables
 - [x] 4. Perfil con reglas de la beca, pasantía y exportar/importar
@@ -72,8 +72,17 @@ Tracker universitario para estudiantes del ITLA, hecho para la carrera de **Tecn
 - [x] 2. Comparación de secciones candidatas y detección de choques
 - [x] 3. Semana tipo y calendario de evaluaciones
 - [x] 4. Exportación `.ics` para Google Calendar
-- [ ] 5. Aviso de notas sin registrar
-- [ ] 6. README de la fase y cierre
+- [x] 5. Aviso de notas sin registrar
+- [x] 6. README de la fase y cierre
+
+**Fase 7, tarea por tarea:**
+
+- [x] 1. Historial por cuatrimestre con promedio y GPA acumulados
+- [x] 2. Gráfica de evolución con series de cuatrimestre y acumulado
+- [x] 3. Hitos de carrera al 25 %, 50 %, 75 % y 100 %
+- [x] 4. Rachas de cuatrimestres sobre el umbral de notify
+- [x] 5. Logros derivados del historial y de los hitos
+- [x] 6. README de la fase y cierre
 
 ## Tecnologías
 
@@ -492,11 +501,13 @@ Con la materia ya registrada, el panel abre las pestañas **Notas** y **Puntuaci
 
 **Perfil y expediente.** La página `/perfil` reúne las reglas editables (nota mínima, notify, GPA de la beca, piso personal y objetivos A ≥ B ≥ C), las horas de pasantía y los botones de exportar/importar. Los cambios se guardan en el expediente central y se reflejan de inmediato en el pensum, los promedios y la proyección.
 
-**Horario y calendario (Fase 6).** La página `/horario` lista las materias en curso y permite agregar varias secciones candidatas con profesor, modalidad, aula y bloques de día/hora. Cada sección puede elegirse con un clic; las que chocan con otra materia se avisan arriba y en la propia sección. La **Semana tipo** agrupa las clases elegidas de lunes a domingo, y **Entregas y parciales** muestra las evaluaciones con fecha ordenadas y el resumen de la semana. El botón **Exportar a Google Calendar** descarga `cuatrimetro-horario.ics`, con una clase semanal recurrente por bloque, para importarlo desde Google Calendar. Queda pendiente el aviso de notas sin registrar.
+**Horario y calendario (Fase 6).** La página `/horario` lista las materias en curso y permite agregar varias secciones candidatas con profesor, modalidad, aula y bloques de día/hora. Cada sección puede elegirse con un clic; las que chocan con otra materia se avisan arriba y en la propia sección. La **Semana tipo** agrupa las clases elegidas de lunes a domingo, y **Entregas y parciales** muestra las evaluaciones con fecha ordenadas y el resumen de la semana. El botón **Exportar a Google Calendar** descarga `cuatrimetro-horario.ics`, con una clase semanal recurrente por bloque, para importarlo desde Google Calendar. Además, si una materia en curso no tiene ninguna evaluación registrada, la página avisa con un enlace al pensum para registrar sus notas.
+
+**Historial y logros (Fase 7).** La página `/historial` muestra el promedio y el GPA acumulados, la racha actual y los créditos aprobados. La gráfica compara cada cuatrimestre con el acumulado y permite alternar entre promedio y GPA. Los **hitos** se calculan con los créditos aprobados: 25 %, 50 %, 75 % y 100 % de los 150 créditos. Las **rachas** cuentan cuatrimestres cerrados con promedio igual o superior al umbral de notify; el cuatrimestre en curso no rompe ni suma. Los **logros** se derivan del historial (primer aprobado, primer cuatrimestre, hitos, cuatrimestre perfecto, nota perfecta, beca intacta y rachas de 3 y 5) y se recalculan si cambian las notas.
 
 ## Pruebas
 
-`npm test` ejecuta **320 pruebas** en 23 archivos:
+`npm test` ejecuta **337 pruebas** en 25 archivos:
 
 | Archivo                                  | Pruebas | Qué comprueba                                                                                                                                                                                                                                                                                                                                                                  |
 | ---------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -515,12 +526,14 @@ Con la materia ya registrada, el panel abre las pestañas **Notas** y **Puntuaci
 | `almacen.test.js`                        | 5       | Cargar vacío, datos dañados con respaldo, fallo del almacenamiento, ida y vuelta y rechazo de datos inválidos                                                                                                                                                                                                                                                                  |
 | `archivos.test.js`                       | 8       | Texto de exportación válido e inválido, descarga JSON e ICS con el nombre y el tipo correctos, importación de un archivo bueno y rechazo de JSON dañado, de versión futura y con forma rara                                                                                                                                                                                    |
 | `expedienteReducer.test.js`              | 19      | Marcar, actualizar y quitar materias; agregar y quitar evaluaciones; agregar, actualizar, quitar y elegir secciones; cambiar la plantilla; umbrales, horas de pasantía y tema; reemplazar y reiniciar; inmutabilidad del estado anterior                                                                                                                                       |
-| `horario.test.js`                        | 16      | Etiquetas y formularios de sección, validación de horarios, construcción, sección elegida, entradas, choques, semana, eventos de evaluación, resumen semanal y generación, escape y plegado del calendario ICS                                                                                                                                                                 |
+| `horario.test.js`                        | 18      | Etiquetas y formularios de sección, validación de horarios, construcción, sección elegida, entradas, choques, semana, eventos de evaluación, resumen semanal, notas sin registrar y generación, escape y plegado del calendario ICS                                                                                                                                            |
+| `historial.test.js`                      | 8       | Historial por cuatrimestre con promedios acumulados, umbral de notify, hitos con créditos objetivo y periodo alcanzado, rachas actuales y máximas, logros y resumen con expediente vacío                                                                                                                                                                                       |
 | `router.test.jsx`                        | 6       | Normalización de rutas, títulos, lectura de la ruta actual, navegación con `Enlace`, atrás/adelante y `replaceState`                                                                                                                                                                                                                                                           |
-| `Navegacion.interaccion.test.jsx`        | 7       | Pensum inicial y enlace activo, navegación entre páginas, atrás/adelante, URL directa, página no encontrada, números del encabezado y estado compartido                                                                                                                                                                                                                        |
+| `Navegacion.interaccion.test.jsx`        | 8       | Pensum inicial y enlace activo, navegación entre páginas, atrás/adelante, URL directa del historial, página no encontrada, números del encabezado y estado compartido                                                                                                                                                                                                          |
 | `Pensum.interaccion.test.jsx`            | 19      | Franja de cuatrimestres (selección inicial y con teclado), panel de materia, validación, guardado, persistencia y quitado; pestañas Estado, Notas y Puntuación; evaluaciones, plantilla, semáforo, techo, objetivos, aviso del piso y modo examen                                                                                                                              |
 | `Perfil.interaccion.test.jsx`            | 10      | Reglas actuales, guardado y persistencia, errores sin guardar, descarte; horas de pasantía válidas e inválidas; exportar, importar, archivo dañado y cancelación                                                                                                                                                                                                               |
-| `Horario.interaccion.test.jsx`           | 4       | Exportación desactivada sin clases, alta de una sección desde el diálogo, aviso de choques entre materias y descarga del calendario                                                                                                                                                                                                                                            |
+| `Horario.interaccion.test.jsx`           | 6       | Exportación desactivada sin clases, alta de una sección desde el diálogo, aviso de choques entre materias, aviso de materias sin notas, descarte del aviso con notas y descarga del calendario                                                                                                                                                                                 |
+| `Historial.interaccion.test.jsx`         | 4       | Resumen, gráfica, hitos, racha y logros; racha calculada solo con cuatrimestres cerrados; cambio de promedio a GPA y estado vacío                                                                                                                                                                                                                                              |
 | `ResumenPromedios.interaccion.test.jsx`  | 13      | Promedios y beca: cabecera con promedio, GPA, notify y margen; detalle por cuatrimestre y acumulado; GPA en vivo con materias en curso; umbral de notify configurable y sin notify en cuatrimestres abiertos; guardián con margen y créditos en A; simulador con hipótesis, proyección, quitado y limpieza                                                                     |
 | `ResumenProyeccion.interaccion.test.jsx` | 12      | Proyección: barras de créditos y pasantía, disponibles y bloqueadas según los prerrequisitos, ruta crítica, mapa con leyenda, tabla de graduación con tu ritmo, y asistente con Plan A y Plan B al cambiar carga y prioridad                                                                                                                                                   |
 
@@ -532,6 +545,9 @@ Con la materia ya registrada, el panel abre las pestañas **Notas** y **Puntuaci
 - GPA en base 4.0 acumulado de **3.8** o más para mantener la beca; el guardián muestra el margen y cuántos créditos en A faltan (cálculo inverso).
 - Se genera un **notify** si el promedio de un cuatrimestre **cerrado** queda por debajo de **88**; con **3** notify se pierde la beca. Un cuatrimestre con materias en curso no genera notify.
 - El **promedio y el GPA se calculan en vivo**: incluyen la nota actual de las materias en curso en cuanto tienen algo evaluado.
+- **Hitos de carrera:** 25 %, 50 %, 75 % y 100 % de los 150 créditos, contando solo materias aprobadas; los créditos objetivo se redondean hacia arriba.
+- **Rachas:** cuatrimestres cerrados consecutivos con promedio igual o superior al umbral de notify (88 por defecto). El cuatrimestre en curso no rompe ni suma la racha.
+- **Logros:** se derivan del historial y de los hitos; si cambias una nota, se recalculan.
 - El **simulador «¿y si?»** proyecta GPA y promedio con materias futuras en `/promedios`; el **Modo examen** del panel de materia traduce los puntos necesarios a la próxima evaluación.
 - **Cargas de referencia** para la proyección: baja **12**, media **19** y alta **24** créditos por cuatrimestre; tu ritmo sale de los créditos aprobados entre los cuatrimestres cursados.
 - **Pasantía:** 400 horas. Se registran a mano en `/perfil` y la barra de progreso las cruza con los créditos.
@@ -544,7 +560,7 @@ Con la materia ya registrada, el panel abre las pestañas **Notas** y **Puntuaci
 - Una rama por tarea, por ejemplo `fase-2/almacenamiento`.
 - Cada rama termina en un pull request hacia `main`, aunque se trabaje solo.
 - Commits con Conventional Commits: `feat`, `fix`, `test`, `docs`, `refactor`, `chore`. Ejemplo: `feat(storage): agrega expediente versionado`.
-- Una etiqueta al cerrar cada fase: `v0.2.0` para la Fase 2, `v0.3.0` para la Fase 3, `v0.4.0` para la Fase 4, `v0.5.0` para la Fase 5, y así hasta `v1.0.0`.
+- Una etiqueta al cerrar cada fase: `v0.2.0` para la Fase 2, `v0.3.0` para la Fase 3, `v0.4.0` para la Fase 4, `v0.5.0` para la Fase 5, `v0.6.0` para la Fase 6, `v0.7.0` para la Fase 7, y así hasta `v1.0.0`.
 
 ## Privacidad
 

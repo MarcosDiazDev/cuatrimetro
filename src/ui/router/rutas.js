@@ -4,6 +4,7 @@ export const RUTAS = {
   PROMEDIOS: '/promedios',
   PROYECCION: '/proyeccion',
   HORARIO: '/horario',
+  HISTORIAL: '/historial',
   PERFIL: '/perfil',
 };
 
@@ -13,6 +14,7 @@ export const NAVEGACION = [
   { ruta: RUTAS.PROMEDIOS, etiqueta: 'Promedios', titulo: 'Promedios y beca' },
   { ruta: RUTAS.PROYECCION, etiqueta: 'Proyección', titulo: 'Proyección y selección' },
   { ruta: RUTAS.HORARIO, etiqueta: 'Horario', titulo: 'Horario y calendario' },
+  { ruta: RUTAS.HISTORIAL, etiqueta: 'Historial', titulo: 'Historial y logros' },
   { ruta: RUTAS.PERFIL, etiqueta: 'Perfil', titulo: 'Perfil y expediente' },
 ];
 
