@@ -7,6 +7,10 @@ export const ACCIONES = {
   QUITAR_MATERIA: 'QUITAR_MATERIA',
   AGREGAR_EVALUACION: 'AGREGAR_EVALUACION',
   QUITAR_EVALUACION: 'QUITAR_EVALUACION',
+  AGREGAR_SECCION: 'AGREGAR_SECCION',
+  ACTUALIZAR_SECCION: 'ACTUALIZAR_SECCION',
+  QUITAR_SECCION: 'QUITAR_SECCION',
+  ELEGIR_SECCION: 'ELEGIR_SECCION',
   ACTUALIZAR_PLANTILLA: 'ACTUALIZAR_PLANTILLA',
   ACTUALIZAR_UMBRALES: 'ACTUALIZAR_UMBRALES',
   ACTUALIZAR_PASANTIA: 'ACTUALIZAR_PASANTIA',
@@ -18,6 +22,12 @@ export const ACCIONES = {
 function exigirCodigo(codigo) {
   if (typeof codigo !== 'string' || codigo === '') {
     throw new Error('La materia necesita un código');
+  }
+}
+
+function exigirSeccionId(seccionId) {
+  if (typeof seccionId !== 'string' || seccionId === '') {
+    throw new Error('La sección necesita un identificador');
   }
 }
 
@@ -83,6 +93,76 @@ export function expedienteReducer(estado, accion) {
               }
             : m,
         ),
+      };
+    }
+    case ACCIONES.AGREGAR_SECCION: {
+      const { codigo, seccion } = accion;
+      exigirCodigo(codigo);
+      exigirSeccionId(seccion?.id);
+      return {
+        ...estado,
+        materiasCursadas: estado.materiasCursadas.map((m) =>
+          m.codigo === codigo
+            ? {
+                ...m,
+                secciones: [...(m.secciones ?? []), seccion],
+                seccionElegida: m.seccionElegida ?? seccion.id,
+              }
+            : m,
+        ),
+      };
+    }
+    case ACCIONES.ACTUALIZAR_SECCION: {
+      const { codigo, seccionId, cambios } = accion;
+      exigirCodigo(codigo);
+      exigirSeccionId(seccionId);
+      return {
+        ...estado,
+        materiasCursadas: estado.materiasCursadas.map((m) =>
+          m.codigo === codigo
+            ? {
+                ...m,
+                secciones: (m.secciones ?? []).map((seccion) =>
+                  seccion.id === seccionId ? { ...seccion, ...cambios, id: seccion.id } : seccion,
+                ),
+              }
+            : m,
+        ),
+      };
+    }
+    case ACCIONES.QUITAR_SECCION: {
+      const { codigo, seccionId } = accion;
+      exigirCodigo(codigo);
+      exigirSeccionId(seccionId);
+      return {
+        ...estado,
+        materiasCursadas: estado.materiasCursadas.map((m) =>
+          m.codigo === codigo
+            ? {
+                ...m,
+                secciones: (m.secciones ?? []).filter((seccion) => seccion.id !== seccionId),
+                seccionElegida: m.seccionElegida === seccionId ? null : m.seccionElegida,
+              }
+            : m,
+        ),
+      };
+    }
+    case ACCIONES.ELEGIR_SECCION: {
+      const { codigo, seccionId } = accion;
+      exigirCodigo(codigo);
+      if (seccionId !== null) exigirSeccionId(seccionId);
+      return {
+        ...estado,
+        materiasCursadas: estado.materiasCursadas.map((m) => {
+          if (m.codigo !== codigo) return m;
+          if (
+            seccionId !== null &&
+            !(m.secciones ?? []).some((seccion) => seccion.id === seccionId)
+          ) {
+            throw new Error(`La materia ${codigo} no tiene la sección ${seccionId}`);
+          }
+          return { ...m, seccionElegida: seccionId };
+        }),
       };
     }
     case ACCIONES.ACTUALIZAR_PLANTILLA: {

@@ -1,0 +1,127 @@
+// @vitest-environment jsdom
+import { StrictMode } from 'react';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { ExpedienteProvider } from '../../state/ExpedienteProvider.jsx';
+import { CLAVE } from '../../storage/almacen.js';
+import { crearExpedienteVacio, serializar } from '../../storage/expediente.js';
+import { descargarHorario } from '../../storage/archivos.js';
+import { Horario } from './Horario.jsx';
+
+vi.mock('../../storage/archivos.js', () => ({ descargarHorario: vi.fn() }));
+
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function showModal() {
+    if (this.open) throw new DOMException('ya abierto', 'InvalidStateError');
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function close() {
+    this.removeAttribute('open');
+  };
+});
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+beforeEach(() => {
+  window.sessionStorage.clear();
+});
+
+function almacenFalso() {
+  const datos = new Map();
+  return {
+    getItem: (k) => (datos.has(k) ? datos.get(k) : null),
+    setItem: (k, v) => datos.set(k, String(v)),
+  };
+}
+
+function montar(cursadas = []) {
+  const almacen = almacenFalso();
+  almacen.setItem(CLAVE, serializar({ ...crearExpedienteVacio(), materiasCursadas: cursadas }));
+  render(
+    <StrictMode>
+      <ExpedienteProvider almacen={almacen}>
+        <Horario />
+      </ExpedienteProvider>
+    </StrictMode>,
+  );
+  return { almacen, usuario: userEvent.setup() };
+}
+
+const seccion = (id, inicio, fin) => ({
+  id,
+  profesor: 'Ada',
+  modalidad: 'presencial',
+  aula: 'A-101',
+  horarios: [{ dia: 1, inicio, fin }],
+});
+
+describe('página de horario', () => {
+  it('desactiva la exportación mientras no hay clases elegidas', () => {
+    montar([{ codigo: 'TDS-001', estado: 'en curso' }]);
+
+    expect(screen.getByRole('button', { name: 'Exportar a Google Calendar' }).disabled).toBe(true);
+    expect(screen.getByText('Sin secciones todavía.')).toBeTruthy();
+  });
+
+  it('agrega una sección desde el formulario y la deja elegida', async () => {
+    const { usuario } = montar([{ codigo: 'TDS-001', estado: 'en curso' }]);
+
+    await usuario.click(screen.getByRole('button', { name: 'Agregar sección' }));
+    await usuario.type(screen.getByLabelText('Profesor (opcional)'), 'Ada Lovelace');
+    await usuario.selectOptions(screen.getByLabelText('Modalidad'), 'presencial');
+    await usuario.type(screen.getByLabelText('Aula o enlace (opcional)'), 'A-101');
+    await usuario.selectOptions(screen.getByLabelText('Día'), '1');
+    fireEvent.change(screen.getByLabelText('Inicio'), { target: { value: '08:00' } });
+    fireEvent.change(screen.getByLabelText('Fin'), { target: { value: '09:30' } });
+    await usuario.click(screen.getByRole('button', { name: 'Guardar sección' }));
+
+    expect(screen.getByText('Ada Lovelace · Presencial · A-101')).toBeTruthy();
+    expect(screen.getByText('Lunes · 08:00–09:30')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Elegida' }).checked).toBe(true);
+    expect(screen.getByRole('button', { name: 'Exportar a Google Calendar' }).disabled).toBe(false);
+  });
+
+  it('avisa de los choques entre las secciones elegidas', () => {
+    montar([
+      {
+        codigo: 'TDS-001',
+        estado: 'en curso',
+        secciones: [seccion('s1', '08:00', '09:00')],
+        seccionElegida: 's1',
+      },
+      {
+        codigo: 'TDS-002',
+        estado: 'en curso',
+        secciones: [seccion('s2', '08:30', '09:30')],
+        seccionElegida: 's2',
+      },
+    ]);
+
+    const alerta = screen.getByRole('alert');
+    expect(alerta.textContent).toContain('Hay choques de horario');
+    expect(alerta.textContent).toContain('Introducción a la elaboración de Algoritmos');
+    expect(alerta.textContent).toContain('Fundamentos de programación');
+    expect(alerta.textContent).toContain('lunes de 08:30 a 09:00');
+  });
+
+  it('exporta el calendario cuando hay secciones', async () => {
+    const { usuario } = montar([
+      {
+        codigo: 'TDS-001',
+        estado: 'en curso',
+        secciones: [seccion('s1', '08:00', '09:00')],
+        seccionElegida: 's1',
+      },
+    ]);
+
+    await usuario.click(screen.getByRole('button', { name: 'Exportar a Google Calendar' }));
+
+    expect(descargarHorario).toHaveBeenCalledTimes(1);
+    expect(descargarHorario.mock.calls[0][0]).toContain('BEGIN:VCALENDAR');
+    expect(screen.getByRole('status').textContent).toMatch(/Calendario descargado/);
+  });
+});

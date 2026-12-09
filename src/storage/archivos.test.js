@@ -1,5 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
-import { NOMBRE_ARCHIVO, descargar, importarExpediente, textoExportacion } from './archivos.js';
+import {
+  NOMBRE_ARCHIVO,
+  NOMBRE_HORARIO,
+  descargar,
+  descargarHorario,
+  importarExpediente,
+  textoExportacion,
+} from './archivos.js';
 import { crearExpedienteVacio, serializar } from './expediente.js';
 
 /** Un navegador en memoria: captura el blob descargado y el enlace que se pulsa. */
@@ -53,6 +60,16 @@ describe('descargar', () => {
     expect(navegador.document.body.appendChild).toHaveBeenCalledWith(enlace);
     expect(enlace.click).toHaveBeenCalledTimes(1);
     expect(enlace.remove).toHaveBeenCalledTimes(1);
+    expect(url.revokeObjectURL).toHaveBeenCalledWith('blob:falso');
+  });
+
+  it('descarga el horario como calendario ICS', () => {
+    const { navegador, descargado, url, enlace } = crearNavegadorFalso();
+    descargarHorario('BEGIN:VCALENDAR', navegador);
+
+    expect(descargado.texto).toBe('BEGIN:VCALENDAR');
+    expect(descargado.tipo).toBe('text/calendar;charset=utf-8');
+    expect(enlace.download).toBe(NOMBRE_HORARIO);
     expect(url.revokeObjectURL).toHaveBeenCalledWith('blob:falso');
   });
 });

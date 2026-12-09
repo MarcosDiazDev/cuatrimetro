@@ -3,6 +3,9 @@ import { parsear, serializar } from './expediente.js';
 /** Nombre del archivo JSON que se descarga al exportar. */
 export const NOMBRE_ARCHIVO = 'cuatrimetro-expediente.json';
 
+/** Nombre del calendario que se descarga para importar en Google Calendar. */
+export const NOMBRE_HORARIO = 'cuatrimetro-horario.ics';
+
 /** El expediente convertido en el texto del archivo de exportación. */
 export function textoExportacion(datos) {
   return serializar(datos);
@@ -12,18 +15,30 @@ export function textoExportacion(datos) {
  * Descarga un texto como archivo en el navegador.
  * Recibe el navegador como parámetro, por eso las pruebas usan uno falso.
  * @param {string} texto contenido del archivo
+ * @param {string} nombre nombre que tendrá el archivo
+ * @param {string} tipo tipo MIME del archivo
  * @param {{ Blob: typeof Blob, URL: Pick<typeof URL, 'createObjectURL' | 'revokeObjectURL'>, document: Document }} [navegador]
  */
-export function descargar(texto, navegador = globalThis) {
-  const blob = new navegador.Blob([texto], { type: 'application/json' });
+function descargarTexto(texto, nombre, tipo, navegador = globalThis) {
+  const blob = new navegador.Blob([texto], { type: tipo });
   const url = navegador.URL.createObjectURL(blob);
   const enlace = navegador.document.createElement('a');
   enlace.href = url;
-  enlace.download = NOMBRE_ARCHIVO;
+  enlace.download = nombre;
   navegador.document.body.appendChild(enlace);
   enlace.click();
   enlace.remove();
   navegador.URL.revokeObjectURL(url);
+}
+
+/** Descarga el expediente como JSON. */
+export function descargar(texto, navegador = globalThis) {
+  descargarTexto(texto, NOMBRE_ARCHIVO, 'application/json', navegador);
+}
+
+/** Descarga un calendario ICS para importarlo en Google Calendar. */
+export function descargarHorario(texto, navegador = globalThis) {
+  descargarTexto(texto, NOMBRE_HORARIO, 'text/calendar;charset=utf-8', navegador);
 }
 
 /**

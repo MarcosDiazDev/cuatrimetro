@@ -2,7 +2,7 @@
 
 Tracker universitario para estudiantes del ITLA, hecho para la carrera de **Tecnólogo en Desarrollo de Software**. Responde en cualquier momento a tres preguntas: **dónde estoy parado, qué me falta y qué me juego**. Cubre las notas por periodo, los promedios, las reglas de la beca, los prerrequisitos, el horario y la proyección de graduación.
 
-> **Estado:** en desarrollo. La versión 1 es de uso personal. La **Fase 2 está terminada**: base de datos, cálculo, estado central, pantalla del pensum, tablero responsive con la franja de cuatrimestres, panel para marcar una materia y exportar/importar el expediente desde la interfaz. La **Fase 3 también**: evaluaciones por periodo, plantilla de puntuación editable, techo, lo que falta para 90, 80 y 70, semáforo por materia y aviso del piso personal. La **Fase 4**: promedio base 100 y GPA por cuatrimestre y acumulado, indicador de notify y contador 0 de 3, guardián de la beca con margen y cálculo inverso, y simulador «¿y si?». El promedio y el GPA se calculan en vivo, con lo evaluado de las materias en curso, y el notify solo se genera cuando el cuatrimestre cierra. Y la **Fase 5**: materias disponibles y bloqueadas por prerrequisitos, importancia y ruta crítica, mapa de prerrequisitos, proyección de graduación con cuatro ritmos, barra de progreso con créditos y horas de pasantía, y asistente de selección con Plan A y Plan B. La **Fase 5c** reorganiza la app en páginas con router propio: `/` (pensum), `/promedios`, `/proyeccion` y `/perfil`, con barra de navegación y estado compartido. Siguen el horario y el calendario (Fase 6).
+> **Estado:** en desarrollo. La versión 1 es de uso personal. La **Fase 2 está terminada**: base de datos, cálculo, estado central, pantalla del pensum, tablero responsive con la franja de cuatrimestres, panel para marcar una materia y exportar/importar el expediente desde la interfaz. La **Fase 3 también**: evaluaciones por periodo, plantilla de puntuación editable, techo, lo que falta para 90, 80 y 70, semáforo por materia y aviso del piso personal. La **Fase 4**: promedio base 100 y GPA por cuatrimestre y acumulado, indicador de notify y contador 0 de 3, guardián de la beca con margen y cálculo inverso, y simulador «¿y si?». El promedio y el GPA se calculan en vivo, con lo evaluado de las materias en curso, y el notify solo se genera cuando el cuatrimestre cierra. Y la **Fase 5**: materias disponibles y bloqueadas por prerrequisitos, importancia y ruta crítica, mapa de prerrequisitos, proyección de graduación con cuatro ritmos, barra de progreso con créditos y horas de pasantía, y asistente de selección con Plan A y Plan B. La **Fase 5c** reorganiza la app en páginas con router propio: `/` (pensum), `/promedios`, `/proyeccion` y `/perfil`, con barra de navegación y estado compartido. La **Fase 6** está en curso: secciones candidatas por materia, detección de choques, semana tipo, calendario de evaluaciones y exportación `.ics` para Google Calendar; falta el aviso de notas sin registrar.
 
 ## Estado del proyecto
 
@@ -13,7 +13,7 @@ Tracker universitario para estudiantes del ITLA, hecho para la carrera de **Tecn
 | 3    | Notas por periodo y «trabajas por X»               | Hecha                                              |
 | 4    | Promedios, GPA y guardián de la beca               | Hecha                                              |
 | 5    | Proyección, prerrequisitos y selección de materias | Hecha                                              |
-| 6    | Horario y calendario                               | Pendiente                                          |
+| 6    | Horario y calendario                               | En curso (falta el aviso de notas sin registrar)   |
 | 7    | Historial, hitos y rachas                          | Pendiente                                          |
 | 8    | Extras: PWA, escaneo del horario, nube             | Pendiente                                          |
 
@@ -58,13 +58,22 @@ Tracker universitario para estudiantes del ITLA, hecho para la carrera de **Tecn
 
 **Fase 5c, tarea por tarea:**
 
-- [x] 1. Router propio y rutas `/`, `/promedios`, `/proyeccion` y `/perfil`
+- [x] 1. Router propio y rutas `/`, `/promedios`, `/proyeccion` y `/perfil` (Fase 6 suma `/horario`)
 - [x] 2. Barra de navegación, páginas y encabezado con enlaces
 - [x] 3. Promedios y proyección como páginas, sin paneles plegables
 - [x] 4. Perfil con reglas de la beca, pasantía y exportar/importar
 - [x] 5. Cuatrimestre activo persistido en `sessionStorage`
 - [x] 6. Pruebas de navegación, reglas y perfil
 - [x] 7. README de la fase y cierre
+
+**Fase 6, tarea por tarea:**
+
+- [x] 1. Secciones y horarios en el expediente (migración a la versión 3)
+- [x] 2. Comparación de secciones candidatas y detección de choques
+- [x] 3. Semana tipo y calendario de evaluaciones
+- [x] 4. Exportación `.ics` para Google Calendar
+- [ ] 5. Aviso de notas sin registrar
+- [ ] 6. README de la fase y cierre
 
 ## Tecnologías
 
@@ -95,12 +104,13 @@ npm run build      # genera la versión de producción
 
 La app es una SPA con un router propio, sin dependencias. Los enlaces internos cambian la URL con `history.pushState` sin recargar; atrás y adelante funcionan con `popstate`, y cada ruta actualiza el título del documento.
 
-| Ruta          | Página              | Qué muestra                                                                 |
-| ------------- | ------------------- | --------------------------------------------------------------------------- |
-| `/`           | Pensum              | Franja de cuatrimestres, materias, encabezado y panel de la materia elegida |
-| `/promedios`  | Promedios y beca    | Promedio, GPA, notify, guardián de la beca y simulador «¿y si?»             |
-| `/proyeccion` | Proyección          | Disponibles, ruta crítica, mapa, graduación y asistente con Plan A y Plan B |
-| `/perfil`     | Perfil y expediente | Reglas de la beca, horas de pasantía y exportar/importar el expediente      |
+| Ruta          | Página               | Qué muestra                                                                   |
+| ------------- | -------------------- | ----------------------------------------------------------------------------- |
+| `/`           | Pensum               | Franja de cuatrimestres, materias, encabezado y panel de la materia elegida   |
+| `/promedios`  | Promedios y beca     | Promedio, GPA, notify, guardián de la beca y simulador «¿y si?»               |
+| `/proyeccion` | Proyección           | Disponibles, ruta crítica, mapa, graduación y asistente con Plan A y Plan B   |
+| `/horario`    | Horario y calendario | Secciones, choques, semana tipo, evaluaciones y exportación a Google Calendar |
+| `/perfil`     | Perfil y expediente  | Reglas de la beca, horas de pasantía y exportar/importar el expediente        |
 
 Cualquier otra ruta muestra una página no encontrada con un enlace de vuelta al pensum. El cuatrimestre activo se guarda en `sessionStorage` (`cuatrimetro:cuatrimestre-activo`), así que se conserva al visitar otra página y volver.
 
@@ -134,7 +144,9 @@ cuatrimetro/
 │  │  ├─ proyeccion.js      disponibilidad, ruta crítica, mapa, graduación y asistente
 │  │  ├─ proyeccion.test.js
 │  │  ├─ reglas.js          validación de umbrales y horas de pasantía
-│  │  └─ reglas.test.js
+│  │  ├─ reglas.test.js
+│  │  ├─ horario.js         secciones, choques, semana, eventos y calendario ICS
+│  │  └─ horario.test.js
 │  ├─ storage/              guardado, lectura, exportar e importar
 │  │  ├─ expediente.js      forma del expediente, versiones y validación
 │  │  ├─ expediente.test.js
@@ -150,7 +162,7 @@ cuatrimetro/
 │  ├─ ui/                   la interfaz
 │  │  ├─ components/        barra, páginas, encabezado, franja, materias y resúmenes
 │  │  ├─ hooks/             useResumenPromedios.js, compartido por varias páginas
-│  │  ├─ pages/             Pensum, Promedios, Proyección, Perfil y NoEncontrada
+│  │  ├─ pages/             Pensum, Promedios, Proyección, Horario, Perfil y NoEncontrada
 │  │  ├─ router/            rutas, useRuta, Enlace y sus pruebas
 │  │  └─ styles/            tema.css (variables) y global.css (base)
 │  ├─ App.jsx               componente raíz: elige la página según la ruta
@@ -348,6 +360,23 @@ El asistente ordena por importancia, profundidad en la ruta crítica, créditos 
 
 Validación de las reglas editables desde Perfil. `validarUmbrales(formulario)` comprueba que la nota mínima, el notify y el piso estén entre 0 y 100, que el GPA de la beca esté entre 0 y 4, y que los objetivos cumplan A ≥ B ≥ C; devuelve los errores por campo o los umbrales normalizados. `validarPasantia(valor, total)` acepta horas entre 0 y el total del pensum.
 
+### `src/domain/horario.js`
+
+La Fase 6, en funciones puras: secciones de una materia, choques, semana tipo, calendario de evaluaciones y exportación a Google Calendar.
+
+| Función                                                      | Qué hace                                                                          |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| `validarSeccion(form)` / `construirSeccion(form, id)`        | Valida y normaliza una sección: profesor, modalidad, aula y bloques de día/hora   |
+| `seccionElegida(cursada)` / `entradasHorario(cursadas, m)`   | Toma las secciones elegidas y las convierte en clases con el nombre de la materia |
+| `detectarChoques(entradas)` / `choquesDe(entrada, entradas)` | Encuentra solapamientos del mismo día y los choques de una clase concreta         |
+| `entradasPorDia(entradas)`                                   | Agrupa las clases en los siete días, ordenadas por hora                           |
+| `eventosEvaluaciones(cursadas, materias)`                    | Evaluaciones con fecha, ordenadas y listas para el calendario                     |
+| `agruparEventosPorFecha()` / `proximosEventos()`             | Agrupa por día y limita las próximas entregas                                     |
+| `resumenSemana(entradas, eventos, fecha)`                    | Cuenta bloques y evaluaciones entre el lunes y el domingo                         |
+| `textoICS(entradas, opciones)`                               | Genera un calendario ICS con una clase semanal recurrente por bloque              |
+
+Las horas se validan como `HH:MM`, el día va de 1 (lunes) a 7 (domingo) y una sección necesita al menos un bloque. El `.ics` usa recurrencia semanal (`RRULE:FREQ=WEEKLY`) durante 16 semanas por defecto; la descarga se hace con `descargarHorario()` y se importa desde Google Calendar.
+
 ### `src/storage/expediente.js`
 
 Define cómo es el expediente del estudiante y cómo convertirlo en texto y de vuelta:
@@ -360,7 +389,7 @@ Define cómo es el expediente del estudiante y cómo convertirlo en texto y de v
 | `validar(datos)`         | Comprueba la forma mínima del expediente; lanza un error claro si está mal  |
 | `migrar(datos)`          | Actualiza datos guardados con una versión anterior del formato              |
 
-El expediente va en la **versión 2**: tiene `version`, `materiasCursadas` (cada cursada puede llevar su `plantilla` y sus `evaluaciones`) y `configuracion` (umbrales `aprobar: 70`, `notify: 88`, `gpaBeca: 3.8`, `pisoMateria: 80`, `objetivos: { a: 90, b: 80, c: 70 }`, `avisarPiso: true`, el `tema` y, cuando se registran, las `pasantiaHorasAcumuladas`). `MIGRACIONES` lleva los datos de la versión 1 a la 2 agregando esos campos sin perder nada, y rechaza archivos de una versión más nueva que la de la app.
+El expediente va en la **versión 3**: tiene `version`, `materiasCursadas` (cada cursada puede llevar su `plantilla`, sus `evaluaciones`, sus `secciones` de horario y su `seccionElegida`) y `configuracion` (umbrales `aprobar: 70`, `notify: 88`, `gpaBeca: 3.8`, `pisoMateria: 80`, `objetivos: { a: 90, b: 80, c: 70 }`, `avisarPiso: true`, el `tema` y, cuando se registran, las `pasantiaHorasAcumuladas`). `MIGRACIONES` lleva los datos de la versión 1 a la 2 y de la 2 a la 3 agregando esos campos sin perder nada, y rechaza archivos de una versión más nueva que la de la app.
 
 ### `src/storage/almacen.js`
 
@@ -388,11 +417,12 @@ descargar(textoExportacion(datos)); // descarga cuatrimetro-expediente.json
 const importado = await importarExpediente(archivo); // File elegido por el estudiante
 ```
 
-| Función                       | Qué hace                                                                                      |
-| ----------------------------- | --------------------------------------------------------------------------------------------- |
-| `textoExportacion(datos)`     | Valida el expediente y lo convierte en el texto JSON del archivo de exportación               |
-| `descargar(texto, navegador)` | Descarga ese texto como `cuatrimetro-expediente.json` (recibe el navegador, para las pruebas) |
-| `importarExpediente(archivo)` | Lee un `File`, lo valida, lo lleva a la versión actual y devuelve el expediente               |
+| Función                              | Qué hace                                                                                      |
+| ------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `textoExportacion(datos)`            | Valida el expediente y lo convierte en el texto JSON del archivo de exportación               |
+| `descargar(texto, navegador)`        | Descarga ese texto como `cuatrimetro-expediente.json` (recibe el navegador, para las pruebas) |
+| `descargarHorario(texto, navegador)` | Descarga el calendario como `cuatrimetro-horario.ics` para Google Calendar                    |
+| `importarExpediente(archivo)`        | Lee un `File`, lo valida, lo lleva a la versión actual y devuelve el expediente               |
 
 Un archivo dañado, sin versión o de una versión más nueva que la app lanza un error con mensaje claro; la interfaz lo muestra al lado de los botones sin tocar lo guardado.
 
@@ -400,11 +430,11 @@ Un archivo dañado, sin versión o de una versión más nueva que la app lanza u
 
 El expediente central: una sola fuente de verdad para toda la app, sobre `useReducer` y `Context`.
 
-| Archivo                  | Qué hace                                                                                                                                                                                                                                   |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `expedienteReducer.js`   | Reducer puro (sin React) con las acciones: marcar, actualizar y quitar materias cursadas; agregar y quitar evaluaciones; cambiar la plantilla; ajustar umbrales, horas de pasantía y tema; reemplazar el expediente (importar) y reiniciar |
-| `expedienteContext.js`   | El contexto de React y el hook `useExpediente()`                                                                                                                                                                                           |
-| `ExpedienteProvider.jsx` | Carga el expediente del almacén al arrancar y lo guarda cada vez que cambia                                                                                                                                                                |
+| Archivo                  | Qué hace                                                                                                                                                                                                                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `expedienteReducer.js`   | Reducer puro (sin React) con las acciones: marcar, actualizar y quitar materias cursadas; agregar y quitar evaluaciones; agregar, actualizar, quitar y elegir secciones; cambiar la plantilla; ajustar umbrales, horas de pasantía y tema; reemplazar el expediente (importar) y reiniciar |
+| `expedienteContext.js`   | El contexto de React y el hook `useExpediente()`                                                                                                                                                                                                                                           |
+| `ExpedienteProvider.jsx` | Carga el expediente del almacén al arrancar y lo guarda cada vez que cambia                                                                                                                                                                                                                |
 
 ```jsx
 import { useExpediente } from './state/expedienteContext.js';
@@ -421,16 +451,18 @@ La interfaz, con el tema oscuro tipo «cockpit»: morado profundo de marca y ace
 | Archivo / carpeta                       | Qué hace                                                                                                                                                                                                                                                                                                                                 |
 | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `App.jsx`                               | Elige la página según la ruta, actualiza el título del documento y vuelve arriba al navegar                                                                                                                                                                                                                                              |
-| `router/rutas.js`                       | Rutas (`/`, `/promedios`, `/proyeccion`, `/perfil`), enlaces de la barra, normalización y títulos                                                                                                                                                                                                                                        |
+| `router/rutas.js`                       | Rutas (`/`, `/promedios`, `/proyeccion`, `/horario`, `/perfil`), enlaces de la barra, normalización y títulos                                                                                                                                                                                                                            |
 | `router/useRuta.js`                     | Lee la ruta con `useSyncExternalStore` y la cambia con `pushState`/`replaceState`; escucha `popstate` y el evento interno de navegación                                                                                                                                                                                                  |
 | `router/Enlace.jsx`                     | Enlace interno que respeta clic medio, Ctrl, Shift, Alt y `target` externo; en un clic normal navega sin recargar                                                                                                                                                                                                                        |
 | `pages/Pensum.jsx`                      | La página principal: lee el expediente, elige y persiste el cuatrimestre activo, pinta solo sus materias y abre el panel de la materia elegida                                                                                                                                                                                           |
 | `pages/Promedios.jsx`                   | Página de promedio, GPA, notify, guardián de la beca y simulador, con enlace para editar las reglas                                                                                                                                                                                                                                      |
 | `pages/Proyeccion.jsx`                  | Página de disponibilidad, ruta crítica, mapa, graduación y asistente con Plan A y Plan B                                                                                                                                                                                                                                                 |
+| `pages/Horario.jsx`                     | Página de secciones candidatas, elección, choques, semana tipo, próximas evaluaciones y exportación `.ics`; incluye el diálogo para crear o editar secciones                                                                                                                                                                             |
 | `pages/Perfil.jsx`                      | Página de reglas de la beca, horas de pasantía y exportar/importar el expediente                                                                                                                                                                                                                                                         |
 | `pages/NoEncontrada.jsx`                | Página para rutas desconocidas, con enlace de vuelta al pensum                                                                                                                                                                                                                                                                           |
 | `pages/Navegacion.interaccion.test.jsx` | Pruebas de rutas, atrás/adelante, URL directa, página no encontrada, enlaces del encabezado y estado compartido                                                                                                                                                                                                                          |
 | `pages/Perfil.interaccion.test.jsx`     | Pruebas de reglas, pasantía y exportar/importar en la página de perfil                                                                                                                                                                                                                                                                   |
+| `pages/Horario.interaccion.test.jsx`    | Pruebas de exportación desactivada, alta de sección, choques y descarga del calendario                                                                                                                                                                                                                                                   |
 | `components/BarraNavegacion.jsx`        | Navegación principal: marca y enlaces con `aria-current`; arriba en escritorio y fija abajo en móvil                                                                                                                                                                                                                                     |
 | `components/Pagina.jsx`                 | Armazón común de las páginas: título, descripción, acciones y contenido                                                                                                                                                                                                                                                                  |
 | `components/Encabezado.jsx`             | Encabezado compacto del pensum: carrera y números de créditos, avance, promedio, GPA y notify; cada número enlaza a su página                                                                                                                                                                                                            |
@@ -460,9 +492,11 @@ Con la materia ya registrada, el panel abre las pestañas **Notas** y **Puntuaci
 
 **Perfil y expediente.** La página `/perfil` reúne las reglas editables (nota mínima, notify, GPA de la beca, piso personal y objetivos A ≥ B ≥ C), las horas de pasantía y los botones de exportar/importar. Los cambios se guardan en el expediente central y se reflejan de inmediato en el pensum, los promedios y la proyección.
 
+**Horario y calendario (Fase 6).** La página `/horario` lista las materias en curso y permite agregar varias secciones candidatas con profesor, modalidad, aula y bloques de día/hora. Cada sección puede elegirse con un clic; las que chocan con otra materia se avisan arriba y en la propia sección. La **Semana tipo** agrupa las clases elegidas de lunes a domingo, y **Entregas y parciales** muestra las evaluaciones con fecha ordenadas y el resumen de la semana. El botón **Exportar a Google Calendar** descarga `cuatrimetro-horario.ics`, con una clase semanal recurrente por bloque, para importarlo desde Google Calendar. Queda pendiente el aviso de notas sin registrar.
+
 ## Pruebas
 
-`npm test` ejecuta **294 pruebas** en 21 archivos:
+`npm test` ejecuta **320 pruebas** en 23 archivos:
 
 | Archivo                                  | Pruebas | Qué comprueba                                                                                                                                                                                                                                                                                                                                                                  |
 | ---------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -477,14 +511,16 @@ Con la materia ya registrada, el panel abre las pestañas **Notas** y **Puntuaci
 | `simulador.test.js`                      | 13      | Escenarios «¿y si?» con materias hipotéticas (subir a 3.8 con 11 créditos en A), cambio de promedio y GPA, y el promedio necesario del resto con sus casos imposibles                                                                                                                                                                                                          |
 | `proyeccion.test.js`                     | 36      | Prerrequisitos y correquisitos; disponibilidad de las materias; grafo de dependencias, importancia y ruta crítica; proyección de graduación con carga baja, media, alta y ritmo real; barra de progreso con créditos y pasantía; puntaje de prioridad, asistente y Plan B de matrícula; nodos y aristas del mapa                                                               |
 | `reglas.test.js`                         | 9       | Rangos de nota, notify, GPA y piso; objetivos A ≥ B ≥ C; normalización de textos y coma decimal; y horas de pasantía dentro del total                                                                                                                                                                                                                                          |
-| `expediente.test.js`                     | 15      | Expediente vacío, ida y vuelta del JSON, rechazo de JSON inválido o sin versión o de versión futura, migración de la versión 1 a la 2 con evaluaciones, plantilla, objetivos y aviso del piso, y validación de esas formas                                                                                                                                                     |
+| `expediente.test.js`                     | 17      | Expediente vacío, ida y vuelta del JSON, rechazo de JSON inválido o sin versión o de versión futura, migraciones de la versión 1 a la 3 con evaluaciones, plantilla, secciones, objetivos y aviso del piso, y validación de esas formas                                                                                                                                        |
 | `almacen.test.js`                        | 5       | Cargar vacío, datos dañados con respaldo, fallo del almacenamiento, ida y vuelta y rechazo de datos inválidos                                                                                                                                                                                                                                                                  |
-| `archivos.test.js`                       | 7       | Texto de exportación válido e inválido, descarga con el nombre y el tipo correctos, importación de un archivo bueno y rechazo de JSON dañado, de versión futura y con forma rara                                                                                                                                                                                               |
-| `expedienteReducer.test.js`              | 16      | Marcar, actualizar y quitar materias; agregar y quitar evaluaciones; cambiar la plantilla; umbrales, horas de pasantía y tema; reemplazar y reiniciar; inmutabilidad del estado anterior                                                                                                                                                                                       |
+| `archivos.test.js`                       | 8       | Texto de exportación válido e inválido, descarga JSON e ICS con el nombre y el tipo correctos, importación de un archivo bueno y rechazo de JSON dañado, de versión futura y con forma rara                                                                                                                                                                                    |
+| `expedienteReducer.test.js`              | 19      | Marcar, actualizar y quitar materias; agregar y quitar evaluaciones; agregar, actualizar, quitar y elegir secciones; cambiar la plantilla; umbrales, horas de pasantía y tema; reemplazar y reiniciar; inmutabilidad del estado anterior                                                                                                                                       |
+| `horario.test.js`                        | 16      | Etiquetas y formularios de sección, validación de horarios, construcción, sección elegida, entradas, choques, semana, eventos de evaluación, resumen semanal y generación, escape y plegado del calendario ICS                                                                                                                                                                 |
 | `router.test.jsx`                        | 6       | Normalización de rutas, títulos, lectura de la ruta actual, navegación con `Enlace`, atrás/adelante y `replaceState`                                                                                                                                                                                                                                                           |
 | `Navegacion.interaccion.test.jsx`        | 7       | Pensum inicial y enlace activo, navegación entre páginas, atrás/adelante, URL directa, página no encontrada, números del encabezado y estado compartido                                                                                                                                                                                                                        |
 | `Pensum.interaccion.test.jsx`            | 19      | Franja de cuatrimestres (selección inicial y con teclado), panel de materia, validación, guardado, persistencia y quitado; pestañas Estado, Notas y Puntuación; evaluaciones, plantilla, semáforo, techo, objetivos, aviso del piso y modo examen                                                                                                                              |
 | `Perfil.interaccion.test.jsx`            | 10      | Reglas actuales, guardado y persistencia, errores sin guardar, descarte; horas de pasantía válidas e inválidas; exportar, importar, archivo dañado y cancelación                                                                                                                                                                                                               |
+| `Horario.interaccion.test.jsx`           | 4       | Exportación desactivada sin clases, alta de una sección desde el diálogo, aviso de choques entre materias y descarga del calendario                                                                                                                                                                                                                                            |
 | `ResumenPromedios.interaccion.test.jsx`  | 13      | Promedios y beca: cabecera con promedio, GPA, notify y margen; detalle por cuatrimestre y acumulado; GPA en vivo con materias en curso; umbral de notify configurable y sin notify en cuatrimestres abiertos; guardián con margen y créditos en A; simulador con hipótesis, proyección, quitado y limpieza                                                                     |
 | `ResumenProyeccion.interaccion.test.jsx` | 12      | Proyección: barras de créditos y pasantía, disponibles y bloqueadas según los prerrequisitos, ruta crítica, mapa con leyenda, tabla de graduación con tu ritmo, y asistente con Plan A y Plan B al cambiar carga y prioridad                                                                                                                                                   |
 

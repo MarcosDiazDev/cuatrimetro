@@ -99,6 +99,71 @@ describe('expedienteReducer', () => {
     ]);
   });
 
+  it('agrega secciones, elige una y actualiza sus datos', () => {
+    const estado = conMaterias({ codigo: 'TDS-002' });
+    const seccion = {
+      id: 's1',
+      profesor: 'Ada',
+      modalidad: 'presencial',
+      aula: 'A-101',
+      horarios: [{ dia: 1, inicio: '08:00', fin: '09:00' }],
+    };
+    const agregada = expedienteReducer(estado, {
+      tipo: ACCIONES.AGREGAR_SECCION,
+      codigo: 'TDS-002',
+      seccion,
+    });
+    expect(agregada.materiasCursadas[0].secciones).toEqual([seccion]);
+    expect(agregada.materiasCursadas[0].seccionElegida).toBe('s1');
+
+    const segunda = expedienteReducer(agregada, {
+      tipo: ACCIONES.AGREGAR_SECCION,
+      codigo: 'TDS-002',
+      seccion: { ...seccion, id: 's2', aula: 'B-202' },
+    });
+    expect(segunda.materiasCursadas[0].seccionElegida).toBe('s1');
+
+    const elegida = expedienteReducer(segunda, {
+      tipo: ACCIONES.ELEGIR_SECCION,
+      codigo: 'TDS-002',
+      seccionId: 's2',
+    });
+    expect(elegida.materiasCursadas[0].seccionElegida).toBe('s2');
+
+    const actualizada = expedienteReducer(elegida, {
+      tipo: ACCIONES.ACTUALIZAR_SECCION,
+      codigo: 'TDS-002',
+      seccionId: 's2',
+      cambios: { aula: 'C-303', id: 'otro' },
+    });
+    expect(actualizada.materiasCursadas[0].secciones[1]).toMatchObject({ id: 's2', aula: 'C-303' });
+  });
+
+  it('quita una sección y limpia la elección si era la elegida', () => {
+    const estado = conMaterias({
+      codigo: 'TDS-002',
+      secciones: [{ id: 's1', horarios: [] }],
+      seccionElegida: 's1',
+    });
+    const siguiente = expedienteReducer(estado, {
+      tipo: ACCIONES.QUITAR_SECCION,
+      codigo: 'TDS-002',
+      seccionId: 's1',
+    });
+    expect(siguiente.materiasCursadas[0]).toMatchObject({ secciones: [], seccionElegida: null });
+  });
+
+  it('rechaza elegir una sección que no existe', () => {
+    const estado = conMaterias({ codigo: 'TDS-002', secciones: [] });
+    expect(() =>
+      expedienteReducer(estado, {
+        tipo: ACCIONES.ELEGIR_SECCION,
+        codigo: 'TDS-002',
+        seccionId: 's1',
+      }),
+    ).toThrow(/no tiene la sección/);
+  });
+
   it('actualiza la plantilla de una materia', () => {
     const estado = conMaterias({ codigo: 'TDS-002', plantilla: null });
     const siguiente = expedienteReducer(estado, {
@@ -130,6 +195,15 @@ describe('expedienteReducer', () => {
     expect(() =>
       expedienteReducer(crearExpedienteVacio(), { tipo: ACCIONES.ACTUALIZAR_PLANTILLA }),
     ).toThrow(/código/);
+    expect(() =>
+      expedienteReducer(crearExpedienteVacio(), { tipo: ACCIONES.AGREGAR_SECCION, seccion: {} }),
+    ).toThrow(/código/);
+    expect(() =>
+      expedienteReducer(crearExpedienteVacio(), {
+        tipo: ACCIONES.QUITAR_SECCION,
+        codigo: 'TDS-002',
+      }),
+    ).toThrow(/identificador/);
   });
 
   it('actualiza solo los umbrales indicados', () => {

@@ -36,6 +36,7 @@ describe('rutas', () => {
 
   it('devuelve el título de cada ruta y uno genérico para las desconocidas', () => {
     expect(tituloDeRuta('/')).toBe('Pensum');
+    expect(tituloDeRuta('/horario')).toBe('Horario y calendario');
     expect(tituloDeRuta('/perfil')).toBe('Perfil y expediente');
     expect(tituloDeRuta('/no-existe')).toBe('Página no encontrada');
   });
