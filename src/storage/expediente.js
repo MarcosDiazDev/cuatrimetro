@@ -1,10 +1,11 @@
-export const VERSION_ACTUAL = 2;
+export const VERSION_ACTUAL = 3;
 
 /**
  * Migraciones de formato: la clave es la versión de origen y la función
  * devuelve los datos en la versión siguiente. La versión 2 agrega las
  * evaluaciones y la plantilla de puntuación a cada cursada, y los objetivos
- * y el aviso del piso a la configuración.
+ * y el aviso del piso a la configuración. La versión 3 agrega las secciones
+ * de horario y la sección elegida a cada cursada.
  */
 export const MIGRACIONES = {
   1: (datos) => ({
@@ -23,6 +24,15 @@ export const MIGRACIONES = {
         avisarPiso: true,
       },
     },
+  }),
+  2: (datos) => ({
+    ...datos,
+    version: 3,
+    materiasCursadas: (datos.materiasCursadas ?? []).map((materia) => ({
+      ...materia,
+      secciones: Array.isArray(materia.secciones) ? materia.secciones : [],
+      seccionElegida: materia.seccionElegida ?? null,
+    })),
   }),
 };
 
@@ -110,6 +120,47 @@ function validarPlantilla(plantilla) {
   }
 }
 
+const PATRON_HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** Comprueba un bloque de horario: día de 1 a 7 y horas válidas con inicio antes que fin. */
+function validarBloqueHorario(bloque, donde) {
+  if (bloque === null || typeof bloque !== 'object' || Array.isArray(bloque)) {
+    throw new Error(`${donde} debe ser un objeto`);
+  }
+  if (!Number.isInteger(bloque.dia) || bloque.dia < 1 || bloque.dia > 7) {
+    throw new Error(`${donde}.dia debe ser un número del 1 al 7`);
+  }
+  if (!PATRON_HORA.test(bloque.inicio ?? '')) {
+    throw new Error(`${donde}.inicio debe tener la forma HH:MM`);
+  }
+  if (!PATRON_HORA.test(bloque.fin ?? '')) {
+    throw new Error(`${donde}.fin debe tener la forma HH:MM`);
+  }
+  if (bloque.inicio >= bloque.fin) {
+    throw new Error(`${donde}.fin debe ser posterior a inicio`);
+  }
+}
+
+/** Comprueba la forma mínima de una sección de horario. */
+function validarSeccion(seccion, indice) {
+  const donde = `secciones[${indice}]`;
+  if (seccion === null || typeof seccion !== 'object' || Array.isArray(seccion)) {
+    throw new Error(`${donde} debe ser un objeto`);
+  }
+  if (typeof seccion.id !== 'string' || seccion.id === '') {
+    throw new Error(`${donde}.id debe ser un texto no vacío`);
+  }
+  for (const campo of ['profesor', 'modalidad', 'aula']) {
+    if (seccion[campo] !== undefined && typeof seccion[campo] !== 'string') {
+      throw new Error(`${donde}.${campo} debe ser un texto`);
+    }
+  }
+  if (!Array.isArray(seccion.horarios) || seccion.horarios.length === 0) {
+    throw new Error(`${donde}.horarios debe ser una lista con al menos un bloque`);
+  }
+  seccion.horarios.forEach((bloque, i) => validarBloqueHorario(bloque, `${donde}.horarios[${i}]`));
+}
+
 /** Comprueba la forma mínima del expediente; devuelve los mismos datos o lanza un error. */
 export function validar(datos) {
   if (datos === null || typeof datos !== 'object' || Array.isArray(datos)) {
@@ -120,6 +171,19 @@ export function validar(datos) {
   }
   datos.materiasCursadas.forEach((materia, indice) => {
     validarPlantilla(materia?.plantilla);
+    if (materia?.secciones !== undefined) {
+      if (!Array.isArray(materia.secciones)) {
+        throw new Error(`materiasCursadas[${indice}].secciones debe ser una lista`);
+      }
+      materia.secciones.forEach((seccion, i) => validarSeccion(seccion, i));
+    }
+    if (
+      materia?.seccionElegida !== undefined &&
+      materia.seccionElegida !== null &&
+      typeof materia.seccionElegida !== 'string'
+    ) {
+      throw new Error(`materiasCursadas[${indice}].seccionElegida debe ser un texto o null`);
+    }
     if (materia?.evaluaciones === undefined) return;
     if (!Array.isArray(materia.evaluaciones)) {
       throw new Error(`materiasCursadas[${indice}].evaluaciones debe ser una lista`);

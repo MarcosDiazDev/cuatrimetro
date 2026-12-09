@@ -98,9 +98,38 @@ describe('serializar y parsear', () => {
     });
     expect(() => serializar(expediente)).toThrow(/plantilla\.parciales/);
   });
+
+  it('acepta secciones válidas y rechaza bloques de horario inválidos', () => {
+    const conSeccion = (seccion) => ({
+      ...crearExpedienteVacio(),
+      materiasCursadas: [{ codigo: 'TDS-002', secciones: [seccion], seccionElegida: 's1' }],
+    });
+    const seccion = {
+      id: 's1',
+      profesor: 'Ada',
+      modalidad: 'presencial',
+      aula: 'A-101',
+      horarios: [{ dia: 1, inicio: '08:00', fin: '09:30' }],
+    };
+
+    expect(() => serializar(conSeccion(seccion))).not.toThrow();
+    expect(() => serializar(conSeccion({ ...seccion, horarios: [] }))).toThrow(/horarios/);
+    expect(() =>
+      serializar(conSeccion({ ...seccion, horarios: [{ dia: 8, inicio: '08:00', fin: '09:00' }] })),
+    ).toThrow(/dia/);
+    expect(() =>
+      serializar(conSeccion({ ...seccion, horarios: [{ dia: 1, inicio: '10:00', fin: '09:00' }] })),
+    ).toThrow(/posterior/);
+    expect(() =>
+      serializar({
+        ...crearExpedienteVacio(),
+        materiasCursadas: [{ codigo: 'TDS-002', secciones: [seccion], seccionElegida: 3 }],
+      }),
+    ).toThrow(/seccionElegida/);
+  });
 });
 
-describe('migración de la versión 1 a la 2', () => {
+describe('migración de la versión 1 a la actual', () => {
   const expedienteV1 = {
     version: 1,
     materiasCursadas: [
@@ -114,13 +143,15 @@ describe('migración de la versión 1 a la 2', () => {
 
   it('agrega evaluaciones y plantilla a las cursadas sin perder sus datos', () => {
     const migrado = migrar(expedienteV1);
-    expect(migrado.version).toBe(2);
+    expect(migrado.version).toBe(VERSION_ACTUAL);
     expect(migrado.materiasCursadas[0]).toMatchObject({
       codigo: 'TDS-002',
       notaFinal: 99,
       cuatrimestreCursado: '2026-2',
       plantilla: null,
       evaluaciones: [],
+      secciones: [],
+      seccionElegida: null,
     });
   });
 
@@ -139,6 +170,31 @@ describe('migración de la versión 1 a la 2', () => {
     const importado = parsear(JSON.stringify(expedienteV1));
     expect(importado.version).toBe(VERSION_ACTUAL);
     expect(importado.materiasCursadas[0].evaluaciones).toEqual([]);
+  });
+});
+
+describe('migración de la versión 2 a la 3', () => {
+  it('agrega secciones vacías sin perder las evaluaciones', () => {
+    const expedienteV2 = {
+      ...crearExpedienteVacio(),
+      version: 2,
+      materiasCursadas: [
+        {
+          codigo: 'TDS-002',
+          estado: 'en curso',
+          plantilla: null,
+          evaluaciones: [{ id: 'e1', periodo: 1, posibles: 30, obtenidos: 20 }],
+        },
+      ],
+    };
+    const migrado = migrar(expedienteV2);
+    expect(migrado.version).toBe(3);
+    expect(migrado.materiasCursadas[0]).toMatchObject({
+      codigo: 'TDS-002',
+      secciones: [],
+      seccionElegida: null,
+      evaluaciones: [{ id: 'e1', periodo: 1, posibles: 30, obtenidos: 20 }],
+    });
   });
 });
 
