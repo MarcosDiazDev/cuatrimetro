@@ -48,6 +48,59 @@
   font-size: 13px;
 }
 
+.alertaNotas {
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--amarillo) 50%, var(--borde));
+  border-left: 3px solid var(--amarillo);
+  border-radius: var(--radio);
+  background: color-mix(in srgb, var(--amarillo) 8%, var(--superficie));
+}
+
+.alertaNotas h2 {
+  font-size: 14px;
+}
+
+.alertaNotas p {
+  margin: 6px 0 0;
+  color: var(--texto-suave);
+  font-size: 13px;
+}
+
+.alertaNotas ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: var(--texto-suave);
+  font-size: 13px;
+}
+
+.codigoAlerta {
+  color: var(--texto);
+  font-family: var(--mono);
+  font-weight: 600;
+}
+
+.enlaceAlerta {
+  display: inline-block;
+  margin-top: 10px;
+  color: var(--acento);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--acento) 45%, transparent);
+}
+
+.enlaceAlerta:hover {
+  border-bottom-color: var(--acento);
+}
+
+.enlaceAlerta:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+
 .mensaje {
   margin: 0;
   padding: 10px 14px;

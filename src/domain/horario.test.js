@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   agruparEventosPorFecha,
   construirSeccion,
+  cursadasSinNotas,
   detectarChoques,
   entradasHorario,
   entradasPorDia,
@@ -233,6 +234,36 @@ describe('calendario de evaluaciones', () => {
     });
     expect(resumen.eventos).toHaveLength(1);
     expect(resumen.eventos[0].nombre).toBe('Parcial 1');
+  });
+});
+
+describe('notas sin registrar', () => {
+  it('encuentra las materias en curso sin evaluaciones', () => {
+    const sinNotas = cursadasSinNotas([
+      { codigo: 'TDS-001', estado: 'en curso', evaluaciones: [] },
+      { codigo: 'TDS-002', estado: 'en curso', notaFinal: null, evaluaciones: [] },
+      {
+        codigo: 'TDS-003',
+        estado: 'en curso',
+        notaFinal: null,
+        evaluaciones: [{ id: 'e1', periodo: 1, tipo: 'parcial', posibles: 20, obtenidos: 18 }],
+      },
+      { codigo: 'TDS-004', estado: 'aprobada', notaFinal: 95, evaluaciones: [] },
+    ]);
+
+    expect(sinNotas.map((cursada) => cursada.codigo)).toEqual(['TDS-001', 'TDS-002']);
+  });
+
+  it('no incluye una materia en curso que ya tiene puntos registrados', () => {
+    const sinNotas = cursadasSinNotas([
+      {
+        codigo: 'TDS-001',
+        estado: 'en curso',
+        evaluaciones: [{ id: 'e1', periodo: 1, tipo: 'parcial', posibles: 20, obtenidos: 0 }],
+      },
+    ]);
+
+    expect(sinNotas).toEqual([]);
   });
 });
 
