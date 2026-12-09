@@ -1,0 +1,118 @@
+.contenedor {
+  padding: 8px 16px 16px;
+}
+
+.grafica {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.eje {
+  stroke: var(--borde-fuerte);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.lineaGuia {
+  stroke: var(--borde);
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
+  vector-effect: non-scaling-stroke;
+}
+
+.linea,
+.lineaAcumulada {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.linea {
+  stroke: var(--acento);
+}
+
+.lineaAcumulada {
+  stroke: var(--marca-clara);
+}
+
+.punto,
+.puntoAcumulado {
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.punto {
+  fill: var(--acento);
+  stroke: var(--superficie);
+}
+
+.puntoAcumulado {
+  fill: var(--marca-clara);
+  stroke: var(--superficie);
+}
+
+.puntoAbierto {
+  fill: var(--superficie);
+}
+
+.etiqueta {
+  fill: var(--texto-suave);
+  font-family: var(--mono);
+  font-size: 10px;
+}
+
+.leyenda {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 0 6px;
+  color: var(--texto-suave);
+  font-size: 11px;
+}
+
+.leyenda > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.muestra {
+  width: 16px;
+  height: 3px;
+  border-radius: 999px;
+}
+
+.muestraCuatrimestre {
+  background: var(--acento);
+}
+
+.muestraAcumulado {
+  background: var(--marca-clara);
+}
+
+.enCurso {
+  margin-left: auto;
+  font-style: italic;
+}
+
+.vacio {
+  margin: 0;
+  padding: 20px;
+  color: var(--texto-suave);
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .contenedor {
+    padding: 4px 8px 12px;
+  }
+
+  .enCurso {
+    margin-left: 0;
+  }
+}

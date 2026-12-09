@@ -2,6 +2,8 @@
  * Reglas puras para el horario: secciones candidatas, choques entre clases,
  * calendario semanal y exportación a Google Calendar en formato ICS.
  */
+import { notaDeMateria } from './notas.js';
+import { ESTADOS } from './pensum.js';
 
 /** Días de la semana, con el número que usa `Date#getDay` y el código de ICS. */
 export const DIAS = Object.freeze([
@@ -195,6 +197,13 @@ export function entradasPorDia(entradas = []) {
       .filter((entrada) => Number(entrada.dia) === valor)
       .sort((a, b) => horaAMinutos(a.inicio) - horaAMinutos(b.inicio)),
   }));
+}
+
+/** Materias en curso que todavía no tienen ninguna nota registrada. */
+export function cursadasSinNotas(cursadas = []) {
+  return cursadas.filter(
+    (cursada) => cursada.estado === ESTADOS.EN_CURSO && notaDeMateria(cursada) === null,
+  );
 }
 
 /** Fecha local en formato AAAA-MM-DD. */

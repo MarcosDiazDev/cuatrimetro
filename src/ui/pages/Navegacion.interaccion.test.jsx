@@ -80,6 +80,17 @@ describe('navegación principal', () => {
     );
   });
 
+  it('abre el historial directamente por su URL', () => {
+    window.history.replaceState({}, '', '/historial');
+
+    montar();
+
+    expect(titulo()).toBe('Historial y logros');
+    expect(screen.getByRole('link', { name: 'Historial' }).getAttribute('aria-current')).toBe(
+      'page',
+    );
+  });
+
   it('muestra una página no encontrada y permite volver', async () => {
     window.history.replaceState({}, '', '/no-existe');
     const { usuario } = montar();

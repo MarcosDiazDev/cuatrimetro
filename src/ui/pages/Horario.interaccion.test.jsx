@@ -108,6 +108,37 @@ describe('página de horario', () => {
     expect(alerta.textContent).toContain('lunes de 08:30 a 09:00');
   });
 
+  it('avisa de las materias en curso sin notas registradas', () => {
+    montar([{ codigo: 'TDS-001', estado: 'en curso' }]);
+
+    expect(screen.getByRole('heading', { name: 'Notas sin registrar' })).toBeTruthy();
+    expect(screen.getByText(/todavía no tiene ninguna nota registrada/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Registrar notas en el pensum' })).toBeTruthy();
+  });
+
+  it('deja de avisar cuando la materia ya tiene una nota', () => {
+    montar([
+      {
+        codigo: 'TDS-001',
+        estado: 'en curso',
+        notaFinal: null,
+        evaluaciones: [
+          {
+            id: 'e1',
+            periodo: 1,
+            tipo: 'parcial',
+            nombre: 'Parcial 1',
+            posibles: 20,
+            obtenidos: 18,
+            fecha: null,
+          },
+        ],
+      },
+    ]);
+
+    expect(screen.queryByRole('heading', { name: 'Notas sin registrar' })).toBeNull();
+  });
+
   it('exporta el calendario cuando hay secciones', async () => {
     const { usuario } = montar([
       {
@@ -122,6 +153,6 @@ describe('página de horario', () => {
 
     expect(descargarHorario).toHaveBeenCalledTimes(1);
     expect(descargarHorario.mock.calls[0][0]).toContain('BEGIN:VCALENDAR');
-    expect(screen.getByRole('status').textContent).toMatch(/Calendario descargado/);
+    expect(screen.getByText(/Calendario descargado/)).toBeTruthy();
   });
 });

@@ -6,6 +6,7 @@ import {
   MODALIDADES,
   agruparEventosPorFecha,
   construirSeccion,
+  cursadasSinNotas,
   detectarChoques,
   entradasHorario,
   entradasPorDia,
@@ -276,6 +277,7 @@ export function Horario() {
   );
   const entradas = entradasHorario(datos.materiasCursadas, materias);
   const choques = detectarChoques(entradas);
+  const sinNotas = cursadasSinNotas(datos.materiasCursadas);
   const eventos = eventosEvaluaciones(datos.materiasCursadas, materias);
   const proximos = proximosEventos(eventos, new Date(), 8);
   const resumen = resumenSemana(entradas, eventos);
@@ -368,6 +370,29 @@ export function Horario() {
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {sinNotas.length > 0 && (
+        <section className={estilos.alertaNotas} role="status" aria-labelledby="horario-sin-notas">
+          <h2 id="horario-sin-notas">Notas sin registrar</h2>
+          <p>
+            {sinNotas.length === 1
+              ? 'Una materia en curso todavía no tiene ninguna nota registrada.'
+              : `${sinNotas.length} materias en curso todavía no tienen ninguna nota registrada.`}{' '}
+            Anota al menos una evaluación para que los promedios y la beca reflejen tu avance.
+          </p>
+          <ul>
+            {sinNotas.map((cursada) => (
+              <li key={cursada.codigo}>
+                <span className={estilos.codigoAlerta}>{cursada.codigo}</span>{' '}
+                {indice.get(cursada.codigo)?.nombre ?? 'Materia sin nombre'}
+              </li>
+            ))}
+          </ul>
+          <Enlace href="/" className={estilos.enlaceAlerta}>
+            Registrar notas en el pensum
+          </Enlace>
         </section>
       )}
 

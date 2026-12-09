@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { BarraNavegacion } from './ui/components/BarraNavegacion.jsx';
+import { Historial } from './ui/pages/Historial.jsx';
 import { Horario } from './ui/pages/Horario.jsx';
 import { NoEncontrada } from './ui/pages/NoEncontrada.jsx';
 import { Pensum } from './ui/pages/Pensum.jsx';
@@ -20,6 +21,8 @@ function contenidoDeRuta(ruta) {
       return <Proyeccion />;
     case RUTAS.HORARIO:
       return <Horario />;
+    case RUTAS.HISTORIAL:
+      return <Historial />;
     case RUTAS.PERFIL:
       return <Perfil />;
     default:

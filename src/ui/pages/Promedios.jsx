@@ -16,9 +16,14 @@ export function Promedios() {
       titulo="Promedios y beca"
       descripcion="Tu promedio, el GPA, los notify y lo que necesitas para mantener la beca."
       acciones={
-        <Enlace href="/perfil" className={estilos.enlace}>
-          Editar reglas
-        </Enlace>
+        <>
+          <Enlace href="/historial" className={estilos.enlace}>
+            Ver historial
+          </Enlace>
+          <Enlace href="/perfil" className={estilos.enlace}>
+            Editar reglas
+          </Enlace>
+        </>
       }
     >
       <ResumenPromedios
