@@ -78,6 +78,30 @@ describe('materiasCalificadas', () => {
     });
   });
 
+  it('puede dejar fuera las materias en curso para leer solo lo cerrado', () => {
+    const cursadas = [
+      aprobada('TI-101', 100, '2026-1'),
+      {
+        codigo: 'TDS-101',
+        estado: 'en curso',
+        notaFinal: null,
+        cuatrimestreCursado: '2026-2',
+        evaluaciones: [{ id: 'e1', periodo: 1, tipo: 'parcial', posibles: 30, obtenidos: 15 }],
+      },
+    ];
+
+    expect(materiasCalificadas(cursadas, MATERIAS)).toHaveLength(2);
+    expect(materiasCalificadas(cursadas, MATERIAS, { incluirEnCurso: false })).toEqual([
+      {
+        codigo: 'TI-101',
+        cuatrimestre: '2026-1',
+        creditos: 4,
+        nota: 100,
+        enCurso: false,
+      },
+    ]);
+  });
+
   it('incluye las materias en curso con evaluaciones y su nota actual', () => {
     const cursadas = [
       {
@@ -373,6 +397,25 @@ describe('resumenAcumulado', () => {
     expect(acumulado.promedio).toBe(75);
     expect(acumulado.gpa).toBe(2);
   });
+
+  it('puede calcular el acumulado solo con notas finales', () => {
+    const cursadas = [
+      aprobada('TI-101', 100, '2026-1'),
+      {
+        codigo: 'TDS-101',
+        estado: 'en curso',
+        notaFinal: null,
+        cuatrimestreCursado: '2026-2',
+        evaluaciones: [{ id: 'e1', periodo: 1, tipo: 'parcial', posibles: 30, obtenidos: 15 }],
+      },
+    ];
+
+    const final = resumenAcumulado(cursadas, MATERIAS, { incluirEnCurso: false });
+
+    expect(final.creditos).toBe(4);
+    expect(final.promedio).toBe(100);
+    expect(final.gpa).toBe(4);
+  });
 });
 
 describe('resumenPromedios', () => {
@@ -381,6 +424,12 @@ describe('resumenPromedios', () => {
 
     expect(resumen.porCuatrimestre).toEqual(resumenCuatrimestres(CURSADAS, MATERIAS));
     expect(resumen.acumulado).toEqual(resumenAcumulado(CURSADAS, MATERIAS));
+    expect(resumen.acumuladoFinal).toEqual(
+      resumenAcumulado(CURSADAS, MATERIAS, { incluirEnCurso: false }),
+    );
+    expect(resumen.creditosRestantes).toBe(
+      MATERIAS.reduce((total, materia) => total + materia.creditos, 0) - 39,
+    );
     expect(resumen.notificaciones).toEqual(resumenNotify(resumen.porCuatrimestre));
   });
 

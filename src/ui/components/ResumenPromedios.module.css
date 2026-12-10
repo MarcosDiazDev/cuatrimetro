@@ -100,6 +100,25 @@
   }
 }
 
+@media (max-width: 520px) {
+  .filaCuat {
+    align-items: flex-start;
+  }
+
+  .valoresCuat {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .cabeceraGuardian {
+    align-items: flex-start;
+  }
+
+  .guardianGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .columna {
   display: flex;
   flex-direction: column;
@@ -196,6 +215,34 @@
   margin-left: 4px;
 }
 
+.badgeRiesgo {
+  display: inline-block;
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--reprobada) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--reprobada) 12%, var(--superficie-alta));
+  color: var(--reprobada);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.badgeOk {
+  display: inline-block;
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--aprobada) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--aprobada) 10%, var(--superficie-alta));
+  color: var(--aprobada);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .filaAcumulado {
   display: flex;
   align-items: center;
@@ -207,6 +254,26 @@
 .filaAcumulado .labelCuat {
   font-weight: 700;
   color: var(--texto);
+}
+
+.etiquetaChica {
+  margin-left: 6px;
+  color: var(--texto-suave);
+  font-family: var(--fuente);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.filaAcumuladoVivo {
+  padding-top: 0;
+  opacity: 0.9;
+}
+
+.filaAcumuladoVivo .labelCuat {
+  font-weight: 500;
+  color: var(--texto-suave);
 }
 
 .valorAcum {
@@ -272,6 +339,18 @@
 }
 
 /* ── Guardián ────────────────────────────────────────────── */
+.cabeceraGuardian {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.cabeceraGuardian .tituloColumna {
+  margin-bottom: 0;
+}
+
 .guardianGrid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -302,6 +381,27 @@
   text-transform: uppercase;
   color: var(--texto-suave);
   margin-top: 2px;
+}
+
+.guardianValorChico {
+  color: var(--texto-suave);
+  font-family: var(--fuente);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.notaVivo {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-left: 2px solid var(--borde-fuerte);
+  color: var(--texto-suave);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.notaVivoRiesgo {
+  border-left-color: var(--amarillo);
+  background: color-mix(in srgb, var(--amarillo) 7%, transparent);
 }
 
 .valorPositivo .guardianValor,
