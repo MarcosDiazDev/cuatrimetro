@@ -6,6 +6,7 @@ export const ACCIONES = {
   ACTUALIZAR_MATERIA: 'ACTUALIZAR_MATERIA',
   QUITAR_MATERIA: 'QUITAR_MATERIA',
   AGREGAR_EVALUACION: 'AGREGAR_EVALUACION',
+  REGISTRAR_EVALUACION: 'REGISTRAR_EVALUACION',
   QUITAR_EVALUACION: 'QUITAR_EVALUACION',
   AGREGAR_SECCION: 'AGREGAR_SECCION',
   ACTUALIZAR_SECCION: 'ACTUALIZAR_SECCION',
@@ -28,6 +29,12 @@ function exigirCodigo(codigo) {
 function exigirSeccionId(seccionId) {
   if (typeof seccionId !== 'string' || seccionId === '') {
     throw new Error('La sección necesita un identificador');
+  }
+}
+
+function exigirEvaluacionId(evaluacionId) {
+  if (typeof evaluacionId !== 'string' || evaluacionId === '') {
+    throw new Error('La evaluación necesita un identificador');
   }
 }
 
@@ -77,6 +84,35 @@ export function expedienteReducer(estado, accion) {
         ...estado,
         materiasCursadas: estado.materiasCursadas.map((m) =>
           m.codigo === codigo ? { ...m, evaluaciones: [...(m.evaluaciones ?? []), evaluacion] } : m,
+        ),
+      };
+    }
+    case ACCIONES.REGISTRAR_EVALUACION: {
+      const { codigo, evaluacionId, obtenidos } = accion;
+      exigirCodigo(codigo);
+      exigirEvaluacionId(evaluacionId);
+      if (typeof obtenidos !== 'number' || Number.isNaN(obtenidos) || obtenidos < 0) {
+        throw new Error('Los puntos obtenidos deben ser un número de 0 en adelante');
+      }
+      const materia = estado.materiasCursadas.find((m) => m.codigo === codigo);
+      const evaluacion = materia?.evaluaciones?.find((e) => e.id === evaluacionId);
+      if (!evaluacion) {
+        throw new Error(`La materia ${codigo} no tiene la evaluación ${evaluacionId}`);
+      }
+      if (obtenidos > evaluacion.posibles) {
+        throw new Error('Los puntos obtenidos no pueden pasar de los posibles');
+      }
+      return {
+        ...estado,
+        materiasCursadas: estado.materiasCursadas.map((m) =>
+          m.codigo === codigo
+            ? {
+                ...m,
+                evaluaciones: m.evaluaciones.map((e) =>
+                  e.id === evaluacionId ? { ...e, obtenidos } : e,
+                ),
+              }
+            : m,
         ),
       };
     }

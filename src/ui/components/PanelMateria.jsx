@@ -9,6 +9,7 @@ import {
   validarCursada,
 } from '../../domain/cursada.js';
 import { escalaLetra } from '../../domain/escala.js';
+import { eventosEvaluaciones, proximoEventoPendiente } from '../../domain/horario.js';
 import { sugerirNombre } from '../../domain/nombresEvaluacion.js';
 import {
   ETIQUETAS_SEMAFORO,
@@ -109,6 +110,7 @@ function Campo({ id, etiqueta, ayuda, error, children }) {
  *   onGuardar: (cursada: object) => void,
  *   onQuitar: () => void,
  *   onAgregarEvaluacion: (evaluacion: object) => void,
+ *   onRegistrarEvaluacion: (evaluacionId: string, obtenidos: number) => void,
  *   onQuitarEvaluacion: (evaluacionId: string) => void,
  *   onCambiarPlantilla: (plantilla: object) => void,
  *   onCerrar: () => void,
@@ -121,6 +123,7 @@ export function PanelMateria({
   onGuardar,
   onQuitar,
   onAgregarEvaluacion,
+  onRegistrarEvaluacion,
   onQuitarEvaluacion,
   onCambiarPlantilla,
   onCerrar,
@@ -135,6 +138,9 @@ export function PanelMateria({
   const [mostrarEvaluacion, setMostrarEvaluacion] = useState(false);
   const [formEvaluacion, setFormEvaluacion] = useState(formularioEvaluacionInicial);
   const [intentadoEvaluacion, setIntentadoEvaluacion] = useState(false);
+  const [resultadoId, setResultadoId] = useState(null);
+  const [textoResultado, setTextoResultado] = useState('');
+  const [errorResultado, setErrorResultado] = useState('');
   const [formPlantilla, setFormPlantilla] = useState(() => plantillaCompleta(cursada?.plantilla));
   const [intentadoPlantilla, setIntentadoPlantilla] = useState(false);
 
@@ -154,6 +160,8 @@ export function PanelMateria({
   const nota = notaDeMateria(cursada);
   const nivel = semáforo(nota, { piso: umbrales.pisoMateria, aprobar: umbrales.aprobar });
   const avisarPiso = umbrales.avisarPiso && nota !== null && nota < umbrales.pisoMateria;
+  const eventosMateria = eventosEvaluaciones(cursada ? [cursada] : [], [materia]);
+  const proximoEvento = proximoEventoPendiente(eventosMateria);
 
   const validacionEvaluacion = validarEvaluacion(formEvaluacion);
   const validacionPlantilla = validarPlantilla(formPlantilla);
@@ -219,6 +227,28 @@ export function PanelMateria({
     if (!validacionEvaluacion.valida) return;
     onAgregarEvaluacion(construirEvaluacion(periodo, formEvaluacion, nuevoId()));
     cerrarEvaluacion();
+  };
+
+  const abrirResultado = (evaluacion) => {
+    setResultadoId(evaluacion.id);
+    setTextoResultado('');
+    setErrorResultado('');
+  };
+
+  const cerrarResultado = () => {
+    setResultadoId(null);
+    setTextoResultado('');
+    setErrorResultado('');
+  };
+
+  const guardarResultado = (evaluacion) => {
+    const valor = textoResultado.trim() === '' ? Number.NaN : Number(textoResultado);
+    if (Number.isNaN(valor) || valor < 0 || valor > evaluacion.posibles) {
+      setErrorResultado(`Escribe un resultado entre 0 y ${evaluacion.posibles}`);
+      return;
+    }
+    onRegistrarEvaluacion(evaluacion.id, valor);
+    cerrarResultado();
   };
 
   const guardarPlantilla = () => {
@@ -371,6 +401,9 @@ export function PanelMateria({
               <p className={estilos.resumenNotas}>
                 Asegurados {resumen.asegurados} de 100 · quedan {resumen.restantes} · techo{' '}
                 {resumen.techo}
+                {resumen.pendientes > 0 &&
+                  ` · ${resumen.pendientes} pendiente${resumen.pendientes === 1 ? '' : 's'} ` +
+                    `(${resumen.puntosPendientes} pts)`}
               </p>
 
               {nota !== null && (
@@ -402,7 +435,7 @@ export function PanelMateria({
                 ))}
               </ul>
 
-              <ModoExamen resumen={resumen} />
+              <ModoExamen resumen={resumen} proximoEvento={proximoEvento} />
 
               <div role="group" aria-label="Periodo" className={estilos.periodos}>
                 {PERIODOS.map((numero) => (
@@ -422,22 +455,81 @@ export function PanelMateria({
                 <p className={estilos.vacio}>Sin evaluaciones en este periodo.</p>
               ) : (
                 <ul className={estilos.lista}>
-                  {delPeriodo.map((evaluacion) => (
-                    <li key={evaluacion.id} className={estilos.evaluacion}>
-                      <span className={estilos.nombreEvaluacion}>{evaluacion.nombre}</span>
-                      <span className={estilos.puntosEvaluacion}>
-                        {evaluacion.obtenidos} / {evaluacion.posibles}
-                      </span>
-                      <button
-                        type="button"
-                        className={estilos.quitarEvaluacion}
-                        aria-label={`Quitar ${evaluacion.nombre}`}
-                        onClick={() => onQuitarEvaluacion(evaluacion.id)}
-                      >
-                        Quitar
-                      </button>
-                    </li>
-                  ))}
+                  {delPeriodo.map((evaluacion) => {
+                    const pendiente = evaluacion.obtenidos === null;
+                    return (
+                      <li key={evaluacion.id} className={estilos.evaluacion}>
+                        <div className={estilos.evaluacionDatos}>
+                          <span className={estilos.nombreEvaluacion}>{evaluacion.nombre}</span>
+                          {evaluacion.fecha && (
+                            <span className={estilos.fechaEvaluacion}>{evaluacion.fecha}</span>
+                          )}
+                        </div>
+                        {pendiente ? (
+                          resultadoId === evaluacion.id ? (
+                            <div className={estilos.resultadoForm}>
+                              <input
+                                type="number"
+                                inputMode="decimal"
+                                min="0"
+                                max={evaluacion.posibles}
+                                step="any"
+                                aria-label={`Resultado de ${evaluacion.nombre}`}
+                                placeholder={`0 a ${evaluacion.posibles}`}
+                                value={textoResultado}
+                                onChange={(evento) => setTextoResultado(evento.target.value)}
+                                aria-invalid={Boolean(errorResultado)}
+                              />
+                              <button
+                                type="button"
+                                className={estilos.secundario}
+                                onClick={() => guardarResultado(evaluacion)}
+                              >
+                                Guardar resultado
+                              </button>
+                              <button
+                                type="button"
+                                className={estilos.quitarEvaluacion}
+                                onClick={cerrarResultado}
+                              >
+                                Cancelar
+                              </button>
+                            </div>
+                          ) : (
+                            <div className={estilos.accionesResultado}>
+                              <span className={estilos.pendiente}>
+                                Pendiente · {evaluacion.posibles} pts
+                              </span>
+                              <button
+                                type="button"
+                                className={estilos.secundario}
+                                onClick={() => abrirResultado(evaluacion)}
+                              >
+                                Registrar resultado
+                              </button>
+                            </div>
+                          )
+                        ) : (
+                          <span className={estilos.puntosEvaluacion}>
+                            {evaluacion.obtenidos} / {evaluacion.posibles}
+                          </span>
+                        )}
+                        {errorResultado && resultadoId === evaluacion.id && (
+                          <span className={estilos.error} role="alert">
+                            {errorResultado}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          className={estilos.quitarEvaluacion}
+                          aria-label={`Quitar ${evaluacion.nombre}`}
+                          onClick={() => onQuitarEvaluacion(evaluacion.id)}
+                        >
+                          Quitar
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
 
@@ -520,7 +612,8 @@ export function PanelMateria({
                       </Campo>
                       <Campo
                         id={`${base}-obtenidos`}
-                        etiqueta="Sacaste (puntos)"
+                        etiqueta="Sacaste (puntos, opcional)"
+                        ayuda="Déjalo vacío si todavía no tienes la nota."
                         error={mostrarErrorEvaluacion('obtenidos')}
                       >
                         <input

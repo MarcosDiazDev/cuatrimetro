@@ -81,6 +81,50 @@ describe('expedienteReducer', () => {
     expect(siguiente.materiasCursadas[0].evaluaciones).toEqual([evaluacion]);
   });
 
+  it('registra el resultado de una evaluación pendiente', () => {
+    const estado = conMaterias({
+      codigo: 'TDS-002',
+      evaluaciones: [
+        { id: 'e1', periodo: 1, posibles: 30, obtenidos: null },
+        { id: 'e2', periodo: 2, posibles: 20, obtenidos: 10 },
+      ],
+    });
+    const siguiente = expedienteReducer(estado, {
+      tipo: ACCIONES.REGISTRAR_EVALUACION,
+      codigo: 'TDS-002',
+      evaluacionId: 'e1',
+      obtenidos: 0,
+    });
+    expect(siguiente.materiasCursadas[0].evaluaciones).toEqual([
+      { id: 'e1', periodo: 1, posibles: 30, obtenidos: 0 },
+      { id: 'e2', periodo: 2, posibles: 20, obtenidos: 10 },
+    ]);
+    expect(estado.materiasCursadas[0].evaluaciones[0].obtenidos).toBeNull();
+  });
+
+  it('rechaza resultados inválidos o de una evaluación que no existe', () => {
+    const estado = conMaterias({
+      codigo: 'TDS-002',
+      evaluaciones: [{ id: 'e1', periodo: 1, posibles: 30, obtenidos: null }],
+    });
+    expect(() =>
+      expedienteReducer(estado, {
+        tipo: ACCIONES.REGISTRAR_EVALUACION,
+        codigo: 'TDS-002',
+        evaluacionId: 'e1',
+        obtenidos: 31,
+      }),
+    ).toThrow(/pasar de los posibles/);
+    expect(() =>
+      expedienteReducer(estado, {
+        tipo: ACCIONES.REGISTRAR_EVALUACION,
+        codigo: 'TDS-002',
+        evaluacionId: 'e2',
+        obtenidos: 10,
+      }),
+    ).toThrow(/no tiene la evaluación/);
+  });
+
   it('quita una evaluación por su identificador', () => {
     const estado = conMaterias({
       codigo: 'TDS-002',

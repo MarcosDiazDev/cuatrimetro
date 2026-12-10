@@ -155,4 +155,43 @@ describe('página de horario', () => {
     expect(descargarHorario.mock.calls[0][0]).toContain('BEGIN:VCALENDAR');
     expect(screen.getByText(/Calendario descargado/)).toBeTruthy();
   });
+
+  it('muestra la próxima evaluación pendiente y la incluye en el calendario', async () => {
+    const futura = new Date();
+    futura.setDate(futura.getDate() + 5);
+    const fecha = `${futura.getFullYear()}-${String(futura.getMonth() + 1).padStart(2, '0')}-${String(
+      futura.getDate(),
+    ).padStart(2, '0')}`;
+
+    const { usuario } = montar([
+      {
+        codigo: 'TDS-001',
+        estado: 'en curso',
+        evaluaciones: [
+          {
+            id: 'e1',
+            periodo: 1,
+            tipo: 'parcial',
+            nombre: 'Parcial 1',
+            fecha,
+            posibles: 30,
+            obtenidos: null,
+          },
+        ],
+      },
+    ]);
+
+    expect(
+      screen.getByRole('heading', {
+        name: /Parcial 1 · Introducción a la elaboración de Algoritmos/,
+      }),
+    ).toBeTruthy();
+    expect(screen.getAllByText(/Parcial 1/).length).toBeGreaterThan(0);
+
+    await usuario.click(screen.getByRole('button', { name: 'Exportar a Google Calendar' }));
+
+    expect(descargarHorario).toHaveBeenCalledTimes(1);
+    expect(descargarHorario.mock.calls[0][0]).toContain('BEGIN:VALARM');
+    expect(descargarHorario.mock.calls[0][0]).toContain('TRIGGER:-P1D');
+  });
 });

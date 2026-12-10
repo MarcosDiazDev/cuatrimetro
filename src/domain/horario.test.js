@@ -4,12 +4,16 @@ import {
   construirSeccion,
   cursadasSinNotas,
   detectarChoques,
+  diasHasta,
   entradasHorario,
   entradasPorDia,
   etiquetaDia,
   etiquetaModalidad,
   eventosEvaluaciones,
+  eventosPrioritarios,
+  eventosVencidos,
   formularioSeccionInicial,
+  proximoEventoPendiente,
   proximosEventos,
   resumenSemana,
   seccionElegida,
@@ -235,6 +239,64 @@ describe('calendario de evaluaciones', () => {
     expect(resumen.eventos).toHaveLength(1);
     expect(resumen.eventos[0].nombre).toBe('Parcial 1');
   });
+
+  it('marca las evaluaciones pendientes y calcula la cuenta regresiva', () => {
+    const eventos = eventosEvaluaciones(
+      [
+        {
+          ...cursada,
+          evaluaciones: [
+            { id: 'e1', periodo: 1, tipo: 'parcial', nombre: 'Pendiente', fecha: '2026-09-15', posibles: 30, obtenidos: null },
+            { id: 'e2', periodo: 1, tipo: 'práctico', nombre: 'Hecha', fecha: '2026-09-16', posibles: 10, obtenidos: 10 },
+          ],
+        },
+      ],
+      materias,
+    );
+    expect(eventos[0]).toMatchObject({ pendiente: true, posibles: 30, obtenidos: null });
+    expect(eventos[1]).toMatchObject({ pendiente: false, obtenidos: 10 });
+    expect(diasHasta('2026-09-15', new Date(2026, 8, 12, 18))).toBe(3);
+    expect(diasHasta('2026-09-12', new Date(2026, 8, 12, 18))).toBe(0);
+    expect(diasHasta('2026-09-10', new Date(2026, 8, 12, 18))).toBe(-2);
+  });
+
+  it('encuentra la próxima pendiente y las que ya vencieron', () => {
+    const eventos = eventosEvaluaciones(
+      [
+        {
+          ...cursada,
+          evaluaciones: [
+            { id: 'e1', periodo: 1, tipo: 'parcial', nombre: 'Vencida', fecha: '2026-09-10', posibles: 20, obtenidos: null },
+            { id: 'e2', periodo: 1, tipo: 'parcial', nombre: 'Próxima', fecha: '2026-09-16', posibles: 30, obtenidos: null },
+            { id: 'e3', periodo: 1, tipo: 'práctico', nombre: 'Hecha', fecha: '2026-09-14', posibles: 10, obtenidos: 9 },
+          ],
+        },
+      ],
+      materias,
+    );
+    const hoy = new Date(2026, 8, 12, 18);
+    expect(proximoEventoPendiente(eventos, hoy)).toMatchObject({ nombre: 'Próxima' });
+    expect(eventosVencidos(eventos, hoy).map((evento) => evento.nombre)).toEqual(['Vencida']);
+  });
+
+  it('prioriza vencidas y evaluaciones con más puntos en juego', () => {
+    const eventos = eventosEvaluaciones(
+      [
+        {
+          ...cursada,
+          evaluaciones: [
+            { id: 'e1', periodo: 1, tipo: 'parcial', nombre: 'Poco', fecha: '2026-09-14', posibles: 10, obtenidos: null },
+            { id: 'e2', periodo: 1, tipo: 'parcial', nombre: 'Mucho', fecha: '2026-09-15', posibles: 40, obtenidos: null },
+            { id: 'e3', periodo: 1, tipo: 'parcial', nombre: 'Vencida', fecha: '2026-09-10', posibles: 20, obtenidos: null },
+          ],
+        },
+      ],
+      materias,
+    );
+    const prioridades = eventosPrioritarios(eventos, new Date(2026, 8, 12, 18));
+    expect(prioridades.map((evento) => evento.nombre)).toEqual(['Vencida', 'Mucho', 'Poco']);
+    expect(prioridades[0].vencida).toBe(true);
+  });
 });
 
 describe('notas sin registrar', () => {
@@ -329,6 +391,40 @@ describe('textoICS', () => {
       Math.max(...lineas.map((linea) => new TextEncoder().encode(linea).length)),
     ).toBeLessThanOrEqual(75);
     expect(texto).toContain('\r\n ');
+  });
+
+  it('incluye las evaluaciones con fecha y un recordatorio un día antes', () => {
+    const eventos = eventosEvaluaciones(
+      [
+        {
+          ...cursada,
+          evaluaciones: [
+            {
+              id: 'e1',
+              periodo: 1,
+              tipo: 'parcial',
+              nombre: 'Parcial 1',
+              fecha: '2026-09-15',
+              posibles: 30,
+              obtenidos: null,
+            },
+          ],
+        },
+      ],
+      materias,
+    );
+    const texto = textoICS([], {
+      eventos,
+      generado: new Date(2026, 0, 1, 12),
+    });
+
+    expect(texto).toContain('UID:eval-TDS-002-e1@cuatrimetro.local');
+    expect(texto).toContain('DTSTART;VALUE=DATE:20260915');
+    expect(texto).toContain('DTEND;VALUE=DATE:20260916');
+    expect(texto).toContain('SUMMARY:Programación · Parcial 1');
+    expect(texto).toContain('BEGIN:VALARM');
+    expect(texto).toContain('TRIGGER:-P1D');
+    expect(texto.replaceAll('\r\n ', '')).toContain('Pendiente');
   });
 
   it('rechaza una cantidad de semanas inválida', () => {

@@ -2,7 +2,7 @@
  * Reglas puras para el horario: secciones candidatas, choques entre clases,
  * calendario semanal y exportación a Google Calendar en formato ICS.
  */
-import { notaDeMateria } from './notas.js';
+import { esPendiente, notaDeMateria } from './notas.js';
 import { ESTADOS } from './pensum.js';
 
 /** Días de la semana, con el número que usa `Date#getDay` y el código de ICS. */
@@ -232,7 +232,7 @@ export function sumarDias(fecha, dias) {
 }
 
 /**
- * Evaluaciones con fecha, ordenadas, listas para el calendario.
+ * Evaluaciones con fecha, ordenadas, listas para el calendario y la agenda.
  * @param {Array<object>} cursadas
  * @param {Array<object>} materias
  */
@@ -250,9 +250,70 @@ export function eventosEvaluaciones(cursadas = [], materias = []) {
           nombre: evaluacion.nombre ?? '',
           periodo: evaluacion.periodo,
           fecha: evaluacion.fecha,
+          posibles: evaluacion.posibles ?? 0,
+          obtenidos: evaluacion.obtenidos ?? null,
+          pendiente: esPendiente(evaluacion),
         })),
     )
     .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.materia.localeCompare(b.materia));
+}
+
+/** Días enteros que faltan para una fecha local; 0 es hoy y negativo es pasado. */
+export function diasHasta(fecha, desde = new Date()) {
+  if (!PATRON_FECHA.test(fecha ?? '')) return null;
+  const [anio, mes, dia] = fecha.split('-').map(Number);
+  const objetivo = new Date(anio, mes - 1, dia, 12);
+  const base = new Date(desde.getFullYear(), desde.getMonth(), desde.getDate(), 12);
+  return Math.round((objetivo - base) / 86_400_000);
+}
+
+/** Evaluaciones pendientes que ya pasaron de fecha. */
+export function eventosVencidos(eventos = [], desde = new Date()) {
+  return eventos.filter((evento) => {
+    const dias = diasHasta(evento.fecha, desde);
+    return evento.pendiente && dias !== null && dias < 0;
+  });
+}
+
+/** Próxima evaluación pendiente, o null si ya no queda ninguna por delante. */
+export function proximoEventoPendiente(eventos = [], desde = new Date()) {
+  return (
+    eventos
+      .filter((evento) => {
+        const dias = diasHasta(evento.fecha, desde);
+        return evento.pendiente && dias !== null && dias >= 0;
+      })
+      .sort((a, b) => a.fecha.localeCompare(b.fecha) || b.posibles - a.posibles)[0] ?? null
+  );
+}
+
+/**
+ * Pide prioridad a una evaluación: las vencidas mandan, y entre las próximas
+ * pesan más los puntos en juego cuanto más cerca está la fecha.
+ */
+export function prioridadEvento(evento, desde = new Date()) {
+  const dias = diasHasta(evento.fecha, desde);
+  const urgencia = dias < 0 ? 10 + Math.abs(dias) : Math.max(1, dias + 1);
+  return {
+    ...evento,
+    dias,
+    vencida: dias !== null && dias < 0,
+    prioridad: (evento.posibles ?? 0) / urgencia,
+  };
+}
+
+/** Evaluaciones pendientes ordenadas por prioridad, para la agenda. */
+export function eventosPrioritarios(eventos = [], desde = new Date(), limite = 5) {
+  return eventos
+    .filter((evento) => evento.pendiente)
+    .map((evento) => prioridadEvento(evento, desde))
+    .sort(
+      (a, b) =>
+        Number(b.vencida) - Number(a.vencida) ||
+        b.prioridad - a.prioridad ||
+        a.fecha.localeCompare(b.fecha),
+    )
+    .slice(0, limite);
 }
 
 /** Agrupa eventos por fecha, con las fechas en orden. */
@@ -310,6 +371,11 @@ function proximaFecha(dia, desde) {
   return sumarDias(base, diferencia);
 }
 
+/** Fecha local en formato ICS sin hora: AAAA-MM-DD pasa a AAAAMMDD. */
+function fechaICSDeDia(fecha) {
+  return fecha.replaceAll('-', '');
+}
+
 /** Fecha y hora en el formato local de ICS: AAAA-MM-DD se convierte en AAAAMMDD. */
 function fechaICS(fecha, hora) {
   const anio = fecha.getFullYear();
@@ -331,6 +397,11 @@ function escaparICS(texto) {
 /** Identificador estable y legible para un bloque de clase. */
 function uidDe(entrada) {
   return `${entrada.codigo}-${entrada.seccionId}-${entrada.dia}-${entrada.inicio.replace(':', '')}@cuatrimetro.local`;
+}
+
+/** Identificador estable para una evaluación en el calendario. */
+function uidDeEvaluacion(evento) {
+  return `eval-${evento.id}@cuatrimetro.local`;
 }
 
 /** Parte las líneas largas en tramos de 75 octetos, como pide el formato ICS. */
@@ -364,13 +435,15 @@ function plegarLineas(lineas) {
 }
 
 /**
- * Genera un calendario ICS con una clase semanal recurrente por bloque.
+ * Genera un calendario ICS con una clase semanal recurrente por bloque y una
+ * evaluación por cada evento con fecha. Las evaluaciones llevan un recordatorio
+ * un día antes.
  * @param {Array<object>} entradas
- * @param {{ desde?: Date | string, semanas?: number, generado?: Date }} [opciones]
+ * @param {{ desde?: Date | string, semanas?: number, generado?: Date, eventos?: Array<object> }} [opciones]
  */
 export function textoICS(
   entradas = [],
-  { desde = new Date(), semanas = SEMANAS_POR_DEFECTO, generado = new Date() } = {},
+  { desde = new Date(), semanas = SEMANAS_POR_DEFECTO, generado = new Date(), eventos = [] } = {},
 ) {
   if (!Number.isInteger(semanas) || semanas <= 0) {
     throw new Error('Las semanas deben ser un número entero mayor que 0');
@@ -404,6 +477,39 @@ export function textoICS(
       `SUMMARY:${escaparICS(entrada.materia)}`,
       `LOCATION:${escaparICS(entrada.aula)}`,
       `DESCRIPTION:${escaparICS(descripcion)}`,
+      'END:VEVENT',
+    );
+  }
+
+  for (const evento of eventos) {
+    if (!PATRON_FECHA.test(evento.fecha ?? '')) continue;
+    const [anio, mes, dia] = evento.fecha.split('-').map(Number);
+    const fin = fechaISO(sumarDias(new Date(anio, mes - 1, dia, 12), 1));
+    const estado = evento.pendiente
+      ? 'Pendiente'
+      : `Resultado: ${evento.obtenidos} / ${evento.posibles}`;
+    const descripcion = [
+      `${evento.materia} · ${evento.nombre}`,
+      `Periodo ${evento.periodo}`,
+      `Puntos en juego: ${evento.posibles}`,
+      estado,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    lineas.push(
+      'BEGIN:VEVENT',
+      `UID:${uidDeEvaluacion(evento)}`,
+      `DTSTAMP:${fechaICS(generado, '00:00')}`,
+      `DTSTART;VALUE=DATE:${fechaICSDeDia(evento.fecha)}`,
+      `DTEND;VALUE=DATE:${fechaICSDeDia(fin)}`,
+      `SUMMARY:${escaparICS(`${evento.materia} · ${evento.nombre}`)}`,
+      `DESCRIPTION:${escaparICS(descripcion)}`,
+      'BEGIN:VALARM',
+      'TRIGGER:-P1D',
+      'ACTION:DISPLAY',
+      `DESCRIPTION:${escaparICS(`Recordatorio: ${evento.materia} · ${evento.nombre}`)}`,
+      'END:VALARM',
       'END:VEVENT',
     );
   }

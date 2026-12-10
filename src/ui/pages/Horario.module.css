@@ -48,6 +48,56 @@
   font-size: 13px;
 }
 
+.cuentaRegresiva {
+  padding: 16px 18px;
+  border: 1px solid color-mix(in srgb, var(--acento) 45%, var(--borde));
+  border-left: 3px solid var(--acento);
+  border-radius: var(--radio);
+  background: color-mix(in srgb, var(--acento) 9%, var(--superficie));
+}
+
+.cuentaEtiqueta {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cuentaTitulo {
+  margin: 4px 0 0;
+  font-size: 17px;
+}
+
+.cuentaDetalle {
+  margin: 4px 0 0;
+  color: var(--texto-suave);
+  font-size: 13px;
+}
+
+.alertaVencidas {
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--reprobada) 55%, var(--borde));
+  border-left: 3px solid var(--reprobada);
+  border-radius: var(--radio);
+  background: color-mix(in srgb, var(--reprobada) 9%, var(--superficie));
+}
+
+.alertaVencidas h2 {
+  font-size: 14px;
+}
+
+.alertaVencidas ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: var(--texto-suave);
+  font-size: 13px;
+}
+
 .alertaNotas {
   padding: 14px 16px;
   border: 1px solid color-mix(in srgb, var(--amarillo) 50%, var(--borde));
@@ -362,8 +412,52 @@
   font-size: 13px;
 }
 
-.periodoEvento {
+.periodoEvento,
+.puntosEvento {
   color: var(--texto-suave);
+}
+
+.prioridades {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 14px 20px 20px 38px;
+}
+
+.prioridad {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+  padding: 6px 8px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-chico);
+  background: var(--superficie-alta);
+  font-size: 13px;
+}
+
+.prioridadPuntos {
+  min-width: 48px;
+  color: var(--acento);
+  font-family: var(--mono);
+  font-weight: 700;
+}
+
+.prioridadNombre {
+  flex: 1;
+  min-width: 140px;
+}
+
+.prioridadDias {
+  color: var(--texto-suave);
+  font-size: 12px;
+}
+
+.prioridadVencida {
+  color: var(--reprobada);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .btnPrimario,
@@ -601,5 +695,9 @@
 
   .eventos {
     padding: 16px 24px 24px;
+  }
+
+  .prioridades {
+    padding: 16px 24px 24px 44px;
   }
 }

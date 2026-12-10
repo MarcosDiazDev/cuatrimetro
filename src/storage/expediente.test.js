@@ -77,6 +77,9 @@ describe('serializar y parsear', () => {
     expect(() => serializar(conEvaluacion({ periodo: 1, posibles: 30, obtenidos: -1 }))).toThrow(
       /obtenidos/,
     );
+    expect(() =>
+      serializar(conEvaluacion({ periodo: 1, posibles: 30, obtenidos: null })),
+    ).not.toThrow();
   });
 
   it('acepta una plantilla editada por materia', () => {
@@ -173,7 +176,7 @@ describe('migración de la versión 1 a la actual', () => {
   });
 });
 
-describe('migración de la versión 2 a la 3', () => {
+describe('migración de la versión 2 a la actual', () => {
   it('agrega secciones vacías sin perder las evaluaciones', () => {
     const expedienteV2 = {
       ...crearExpedienteVacio(),
@@ -188,13 +191,38 @@ describe('migración de la versión 2 a la 3', () => {
       ],
     };
     const migrado = migrar(expedienteV2);
-    expect(migrado.version).toBe(3);
+    expect(migrado.version).toBe(VERSION_ACTUAL);
     expect(migrado.materiasCursadas[0]).toMatchObject({
       codigo: 'TDS-002',
       secciones: [],
       seccionElegida: null,
       evaluaciones: [{ id: 'e1', periodo: 1, posibles: 30, obtenidos: 20 }],
     });
+  });
+});
+
+describe('migración de la versión 3 a la 4', () => {
+  it('deja las evaluaciones sin resultado como pendientes', () => {
+    const expedienteV3 = {
+      ...crearExpedienteVacio(),
+      version: 3,
+      materiasCursadas: [
+        {
+          codigo: 'TDS-002',
+          estado: 'en curso',
+          evaluaciones: [
+            { id: 'e1', periodo: 1, posibles: 30 },
+            { id: 'e2', periodo: 2, posibles: 20, obtenidos: 0 },
+          ],
+        },
+      ],
+    };
+    const migrado = migrar(expedienteV3);
+    expect(migrado.version).toBe(4);
+    expect(migrado.materiasCursadas[0].evaluaciones).toEqual([
+      { id: 'e1', periodo: 1, posibles: 30, obtenidos: null },
+      { id: 'e2', periodo: 2, posibles: 20, obtenidos: 0 },
+    ]);
   });
 });
 

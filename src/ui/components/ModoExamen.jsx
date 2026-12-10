@@ -1,9 +1,25 @@
 import { useId, useState } from 'react';
 import { modoExamen } from '../../domain/examen.js';
+import { diasHasta } from '../../domain/horario.js';
 import estilos from './ModoExamen.module.css';
 
 /** Quita los ceros sobrantes: 8.60 se muestra como 8.6 y 10.0 como 10. */
 const redondear = (valor) => Number(valor.toFixed(1));
+
+/** Texto de la cuenta regresiva, con la fecha en palabras. */
+function textoCuenta(evento) {
+  const dias = diasHasta(evento.fecha);
+  const [anio, mes, dia] = evento.fecha.split('-').map(Number);
+  const fecha = new Date(anio, mes - 1, dia, 12).toLocaleDateString('es-DO', {
+    day: 'numeric',
+    month: 'short',
+  });
+  if (dias === null) return fecha;
+  if (dias < 0) return `venció hace ${Math.abs(dias)} día${Math.abs(dias) === 1 ? '' : 's'}`;
+  if (dias === 0) return 'es hoy';
+  if (dias === 1) return 'es mañana';
+  return `faltan ${dias} días`;
+}
 
 /** Frase con lo que hay que sacar en el examen para un objetivo. */
 function textoDeResultado({ estado, porcentaje, puntosExamen, puntosEnExamen }) {
@@ -17,11 +33,16 @@ function textoDeResultado({ estado, porcentaje, puntosExamen, puntosEnExamen }) 
 /**
  * Modo examen: escribes cuánto vale tu próximo examen y ves cuánto sacar en él
  * para llegar a cada objetivo, suponiendo el mismo ritmo en lo que queda.
- * @param {{ resumen: { asegurados: number, restantes: number, objetivos: Record<string, { objetivo: number, necesario: number | null }> } }} props
+ * @param {{
+ *   resumen: { asegurados: number, restantes: number, objetivos: Record<string, { objetivo: number, necesario: number | null }> },
+ *   proximoEvento?: { nombre: string, fecha: string, posibles: number } | null,
+ * }} props
  */
-export function ModoExamen({ resumen }) {
+export function ModoExamen({ resumen, proximoEvento = null }) {
   const id = useId();
-  const [texto, setTexto] = useState('');
+  const [texto, setTexto] = useState(() =>
+    proximoEvento ? String(proximoEvento.posibles) : '',
+  );
 
   if (resumen.restantes <= 0) return null;
 
@@ -45,6 +66,12 @@ export function ModoExamen({ resumen }) {
         Escribe cuánto vale tu próximo examen y verás cuánto sacar en él para llegar a cada
         objetivo, si mantienes el mismo ritmo en lo que queda.
       </p>
+      {proximoEvento && (
+        <p className={estilos.proximo}>
+          <span className={estilos.proximoNombre}>{proximoEvento.nombre}</span> ·{' '}
+          {textoCuenta(proximoEvento)} · {proximoEvento.posibles} puntos en juego
+        </p>
+      )}
       <div className={estilos.campo}>
         <label htmlFor={id} className={estilos.etiqueta}>
           Puntos del próximo examen

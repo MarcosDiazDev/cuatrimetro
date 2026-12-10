@@ -1,11 +1,12 @@
-export const VERSION_ACTUAL = 3;
+export const VERSION_ACTUAL = 4;
 
 /**
  * Migraciones de formato: la clave es la versión de origen y la función
  * devuelve los datos en la versión siguiente. La versión 2 agrega las
  * evaluaciones y la plantilla de puntuación a cada cursada, y los objetivos
  * y el aviso del piso a la configuración. La versión 3 agrega las secciones
- * de horario y la sección elegida a cada cursada.
+ * de horario y la sección elegida a cada cursada. La versión 4 permite
+ * evaluaciones pendientes con `obtenidos: null`.
  */
 export const MIGRACIONES = {
   1: (datos) => ({
@@ -32,6 +33,17 @@ export const MIGRACIONES = {
       ...materia,
       secciones: Array.isArray(materia.secciones) ? materia.secciones : [],
       seccionElegida: materia.seccionElegida ?? null,
+    })),
+  }),
+  3: (datos) => ({
+    ...datos,
+    version: 4,
+    materiasCursadas: (datos.materiasCursadas ?? []).map((materia) => ({
+      ...materia,
+      evaluaciones: (materia.evaluaciones ?? []).map((evaluacion) => ({
+        ...evaluacion,
+        obtenidos: evaluacion.obtenidos ?? null,
+      })),
     })),
   }),
 };
@@ -98,8 +110,9 @@ function validarEvaluacion(evaluacion, indice) {
   if (typeof posibles !== 'number' || Number.isNaN(posibles) || posibles <= 0) {
     throw new Error(`${donde}.posibles debe ser un número mayor que 0`);
   }
+  if (obtenidos === null) return;
   if (typeof obtenidos !== 'number' || Number.isNaN(obtenidos) || obtenidos < 0) {
-    throw new Error(`${donde}.obtenidos debe ser un número de 0 en adelante`);
+    throw new Error(`${donde}.obtenidos debe ser un número de 0 en adelante o null`);
   }
   if (obtenidos > posibles) {
     throw new Error(`${donde}.obtenidos no puede pasar de posibles`);
