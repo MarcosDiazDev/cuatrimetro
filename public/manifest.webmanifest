@@ -1,0 +1,19 @@
+{
+  "name": "Cuatrímetro",
+  "short_name": "Cuatrímetro",
+  "description": "Pensum, notas, promedios, beca, horario y proyección de tu carrera.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b0b12",
+  "theme_color": "#6d28d9",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
