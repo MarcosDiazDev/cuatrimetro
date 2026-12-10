@@ -13,6 +13,7 @@ import {
   eventosPrioritarios,
   eventosVencidos,
   formularioSeccionInicial,
+  parsearHorarioPegado,
   proximoEventoPendiente,
   proximosEventos,
   resumenSemana,
@@ -60,6 +61,53 @@ describe('etiquetas y formularios de horario', () => {
     const formulario = formularioSeccionInicial(seccion);
     expect(formulario.horarios[0]).toEqual({ dia: '1', inicio: '08:00', fin: '09:30' });
     expect(formulario.profesor).toBe('Ada');
+  });
+});
+
+describe('parsearHorarioPegado', () => {
+  it('lee días con acentos, horas sin cero inicial y separadores variados', () => {
+    const resultado = parsearHorarioPegado(
+      'Lunes 8:00 - 9:30\nMIÉRCOLES de 10:00 a 11:30\nViernes 13:05 hasta 14:00',
+    );
+
+    expect(resultado.valido).toBe(true);
+    expect(resultado.errores).toEqual([]);
+    expect(resultado.bloques).toEqual([
+      { dia: 1, inicio: '08:00', fin: '09:30' },
+      { dia: 3, inicio: '10:00', fin: '11:30' },
+      { dia: 5, inicio: '13:05', fin: '14:00' },
+    ]);
+  });
+
+  it('acepta abreviaturas y varios bloques en la misma línea', () => {
+    const resultado = parsearHorarioPegado('Sáb 08:00-09:00, 10:00-11:00');
+
+    expect(resultado.valido).toBe(true);
+    expect(resultado.bloques).toEqual([
+      { dia: 6, inicio: '08:00', fin: '09:00' },
+      { dia: 6, inicio: '10:00', fin: '11:00' },
+    ]);
+  });
+
+  it('explica qué línea no pudo leer', () => {
+    const resultado = parsearHorarioPegado(
+      'Lunes 09:00-08:00\nFoo 10:00-11:00\nMartes sin hora\nLunes y martes 08:00-09:00',
+    );
+
+    expect(resultado.valido).toBe(false);
+    expect(resultado.bloques).toEqual([]);
+    expect(resultado.errores).toHaveLength(4);
+    expect(resultado.errores[0]).toMatch(/Línea 1: la hora de fin/);
+    expect(resultado.errores[1]).toMatch(/Línea 2: no reconozco el día/);
+    expect(resultado.errores[2]).toMatch(/Línea 3: no reconozco una hora/);
+    expect(resultado.errores[3]).toMatch(/Línea 4: escribe un solo día/);
+  });
+
+  it('pide al menos una línea', () => {
+    const resultado = parsearHorarioPegado('   \n  ');
+
+    expect(resultado.valido).toBe(false);
+    expect(resultado.errores[0]).toMatch(/Pega al menos una línea/);
   });
 });
 
@@ -246,8 +294,24 @@ describe('calendario de evaluaciones', () => {
         {
           ...cursada,
           evaluaciones: [
-            { id: 'e1', periodo: 1, tipo: 'parcial', nombre: 'Pendiente', fecha: '2026-09-15', posibles: 30, obtenidos: null },
-            { id: 'e2', periodo: 1, tipo: 'práctico', nombre: 'Hecha', fecha: '2026-09-16', posibles: 10, obtenidos: 10 },
+            {
+              id: 'e1',
+              periodo: 1,
+              tipo: 'parcial',
+              nombre: 'Pendiente',
+              fecha: '2026-09-15',
+              posibles: 30,
+              obtenidos: null,
+            },
+            {
+              id: 'e2',
+              periodo: 1,
+              tipo: 'práctico',
+              nombre: 'Hecha',
+              fecha: '2026-09-16',
+              posibles: 10,
+              obtenidos: 10,
+            },
           ],
         },
       ],
@@ -266,9 +330,33 @@ describe('calendario de evaluaciones', () => {
         {
           ...cursada,
           evaluaciones: [
-            { id: 'e1', periodo: 1, tipo: 'parcial', nombre: 'Vencida', fecha: '2026-09-10', posibles: 20, obtenidos: null },
-            { id: 'e2', periodo: 1, tipo: 'parcial', nombre: 'Próxima', fecha: '2026-09-16', posibles: 30, obtenidos: null },
-            { id: 'e3', periodo: 1, tipo: 'práctico', nombre: 'Hecha', fecha: '2026-09-14', posibles: 10, obtenidos: 9 },
+            {
+              id: 'e1',
+              periodo: 1,
+              tipo: 'parcial',
+              nombre: 'Vencida',
+              fecha: '2026-09-10',
+              posibles: 20,
+              obtenidos: null,
+            },
+            {
+              id: 'e2',
+              periodo: 1,
+              tipo: 'parcial',
+              nombre: 'Próxima',
+              fecha: '2026-09-16',
+              posibles: 30,
+              obtenidos: null,
+            },
+            {
+              id: 'e3',
+              periodo: 1,
+              tipo: 'práctico',
+              nombre: 'Hecha',
+              fecha: '2026-09-14',
+              posibles: 10,
+              obtenidos: 9,
+            },
           ],
         },
       ],
@@ -285,9 +373,33 @@ describe('calendario de evaluaciones', () => {
         {
           ...cursada,
           evaluaciones: [
-            { id: 'e1', periodo: 1, tipo: 'parcial', nombre: 'Poco', fecha: '2026-09-14', posibles: 10, obtenidos: null },
-            { id: 'e2', periodo: 1, tipo: 'parcial', nombre: 'Mucho', fecha: '2026-09-15', posibles: 40, obtenidos: null },
-            { id: 'e3', periodo: 1, tipo: 'parcial', nombre: 'Vencida', fecha: '2026-09-10', posibles: 20, obtenidos: null },
+            {
+              id: 'e1',
+              periodo: 1,
+              tipo: 'parcial',
+              nombre: 'Poco',
+              fecha: '2026-09-14',
+              posibles: 10,
+              obtenidos: null,
+            },
+            {
+              id: 'e2',
+              periodo: 1,
+              tipo: 'parcial',
+              nombre: 'Mucho',
+              fecha: '2026-09-15',
+              posibles: 40,
+              obtenidos: null,
+            },
+            {
+              id: 'e3',
+              periodo: 1,
+              tipo: 'parcial',
+              nombre: 'Vencida',
+              fecha: '2026-09-10',
+              posibles: 20,
+              obtenidos: null,
+            },
           ],
         },
       ],

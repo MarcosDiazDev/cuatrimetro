@@ -17,6 +17,7 @@ import {
   eventosPrioritarios,
   eventosVencidos,
   formularioSeccionInicial,
+  parsearHorarioPegado,
   proximoEventoPendiente,
   proximosEventos,
   resumenSemana,
@@ -283,11 +284,18 @@ export function Horario() {
   const { datos, dispatch } = useExpediente();
   const [editando, setEditando] = useState(null);
   const [mensajeExportacion, setMensajeExportacion] = useState(null);
+  const [materiaImportar, setMateriaImportar] = useState('');
+  const [horarioPegado, setHorarioPegado] = useState('');
+  const [errorImportar, setErrorImportar] = useState(null);
+  const [mensajeImportar, setMensajeImportar] = useState(null);
   const { materias } = pensum;
   const indice = indicePorCodigo(materias);
 
   const cursadas = datos.materiasCursadas.filter(
     (cursada) => cursada.estado === ESTADOS.EN_CURSO || (cursada.secciones?.length ?? 0) > 0,
+  );
+  const importables = datos.materiasCursadas.filter(
+    (cursada) => cursada.estado === ESTADOS.EN_CURSO,
   );
   const entradas = entradasHorario(datos.materiasCursadas, materias);
   const choques = detectarChoques(entradas);
@@ -344,6 +352,42 @@ export function Horario() {
     setMensajeExportacion('Calendario descargado. Impórtalo en Google Calendar.');
   };
 
+  const importarHorarioPegado = (evento) => {
+    evento.preventDefault();
+    setErrorImportar(null);
+    setMensajeImportar(null);
+
+    if (!materiaImportar) {
+      setErrorImportar('Elige la materia a la que pertenece el horario.');
+      return;
+    }
+
+    const resultado = parsearHorarioPegado(horarioPegado);
+    if (!resultado.valido) {
+      setErrorImportar(resultado.errores.join(' '));
+      return;
+    }
+
+    const nombre = indice.get(materiaImportar)?.nombre ?? materiaImportar;
+    dispatch({
+      tipo: ACCIONES.AGREGAR_SECCION,
+      codigo: materiaImportar,
+      seccion: {
+        id: nuevoId(),
+        profesor: '',
+        modalidad: 'presencial',
+        aula: '',
+        horarios: resultado.bloques,
+      },
+    });
+    setHorarioPegado('');
+    setMensajeImportar(
+      `Se agregó una sección de ${nombre} con ${resultado.bloques.length} bloque${
+        resultado.bloques.length === 1 ? '' : 's'
+      }.`,
+    );
+  };
+
   return (
     <Pagina
       titulo="Horario y calendario"
@@ -389,8 +433,8 @@ export function Horario() {
             {proximo.nombre || proximo.tipo} · {proximo.materia}
           </h2>
           <p className={estilos.cuentaDetalle}>
-            {formatearFecha(proximo.fecha)} · {textoCuenta(proximo.fecha)} ·{' '}
-            {proximo.posibles} puntos en juego
+            {formatearFecha(proximo.fecha)} · {textoCuenta(proximo.fecha)} · {proximo.posibles}{' '}
+            puntos en juego
           </p>
         </section>
       )}
@@ -457,6 +501,80 @@ export function Horario() {
           {mensajeExportacion}
         </p>
       )}
+
+      <section className={estilos.tarjeta} aria-labelledby="horario-importar">
+        <div className={estilos.cabeceraTarjeta}>
+          <h2 id="horario-importar" className={estilos.tituloTarjeta}>
+            Importar horario pegado
+          </h2>
+          <p className={estilos.ayuda}>
+            Pega una línea por bloque, por ejemplo «Lunes 08:00-09:30». Se crea una sección
+            presencial con esos bloques.
+          </p>
+        </div>
+        {importables.length === 0 ? (
+          <p className={estilos.vacioTexto}>
+            Necesitas al menos una materia en curso para importar su horario.
+          </p>
+        ) : (
+          <form className={estilos.formularioImportar} onSubmit={importarHorarioPegado} noValidate>
+            <div className={estilos.camposImportar}>
+              <Campo id="horario-importar-materia" etiqueta="Materia">
+                <select
+                  id="horario-importar-materia"
+                  className={estilos.input}
+                  value={materiaImportar}
+                  onChange={(evento) => {
+                    setMateriaImportar(evento.target.value);
+                    setErrorImportar(null);
+                    setMensajeImportar(null);
+                  }}
+                >
+                  <option value="">Elige…</option>
+                  {importables.map((cursada) => (
+                    <option key={cursada.codigo} value={cursada.codigo}>
+                      {cursada.codigo} · {indice.get(cursada.codigo)?.nombre ?? 'Materia'}
+                    </option>
+                  ))}
+                </select>
+              </Campo>
+              <Campo id="horario-importar-texto" etiqueta="Horario pegado">
+                <textarea
+                  id="horario-importar-texto"
+                  className={`${estilos.input} ${estilos.textarea}`}
+                  rows={4}
+                  value={horarioPegado}
+                  placeholder={'Lunes 08:00-09:30\nMiércoles 10:00-11:30'}
+                  onChange={(evento) => {
+                    setHorarioPegado(evento.target.value);
+                    setErrorImportar(null);
+                    setMensajeImportar(null);
+                  }}
+                />
+              </Campo>
+            </div>
+            {errorImportar && (
+              <p className={estilos.errorCampo} role="alert">
+                {errorImportar}
+              </p>
+            )}
+            {mensajeImportar && (
+              <p className={estilos.mensaje} role="status">
+                {mensajeImportar}
+              </p>
+            )}
+            <div className={estilos.accionesImportar}>
+              <button
+                type="submit"
+                className={estilos.btnPrimario}
+                disabled={horarioPegado.trim() === ''}
+              >
+                Importar sección
+              </button>
+            </div>
+          </form>
+        )}
+      </section>
 
       <section className={estilos.tarjeta} aria-labelledby="horario-materias">
         <div className={estilos.cabeceraTarjeta}>
@@ -650,9 +768,7 @@ export function Horario() {
                 <span className={estilos.prioridadNombre}>
                   {evento.materia} · {evento.nombre || evento.tipo}
                 </span>
-                <span
-                  className={evento.vencida ? estilos.prioridadVencida : estilos.prioridadDias}
-                >
+                <span className={evento.vencida ? estilos.prioridadVencida : estilos.prioridadDias}>
                   {textoCuenta(evento.fecha)}
                 </span>
               </li>

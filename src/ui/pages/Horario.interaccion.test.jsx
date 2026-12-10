@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { StrictMode } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ExpedienteProvider } from '../../state/ExpedienteProvider.jsx';
 import { CLAVE } from '../../storage/almacen.js';
@@ -83,6 +83,41 @@ describe('página de horario', () => {
     expect(screen.getByText('Lunes · 08:00–09:30')).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Elegida' }).checked).toBe(true);
     expect(screen.getByRole('button', { name: 'Exportar a Google Calendar' }).disabled).toBe(false);
+  });
+
+  it('importa un horario pegado como una sección de la materia', async () => {
+    const { almacen, usuario } = montar([{ codigo: 'TDS-001', estado: 'en curso' }]);
+
+    await usuario.selectOptions(screen.getByLabelText('Materia'), 'TDS-001');
+    fireEvent.change(screen.getByLabelText('Horario pegado'), {
+      target: { value: 'Lunes 08:00-09:30\nMiércoles 10:00-11:30' },
+    });
+    await usuario.click(screen.getByRole('button', { name: 'Importar sección' }));
+
+    expect(await screen.findByText(/Se agregó una sección de/)).toBeTruthy();
+    expect(screen.getByText('Lunes · 08:00–09:30')).toBeTruthy();
+    expect(screen.getByText('Miércoles · 10:00–11:30')).toBeTruthy();
+    await waitFor(() => {
+      const guardada = JSON.parse(almacen.getItem(CLAVE)).materiasCursadas[0].secciones[0];
+      expect(guardada.modalidad).toBe('presencial');
+      expect(guardada.horarios).toEqual([
+        { dia: 1, inicio: '08:00', fin: '09:30' },
+        { dia: 3, inicio: '10:00', fin: '11:30' },
+      ]);
+    });
+  });
+
+  it('no importa un horario que no puede leer', async () => {
+    const { almacen, usuario } = montar([{ codigo: 'TDS-001', estado: 'en curso' }]);
+
+    await usuario.selectOptions(screen.getByLabelText('Materia'), 'TDS-001');
+    fireEvent.change(screen.getByLabelText('Horario pegado'), {
+      target: { value: 'Lunes sin hora' },
+    });
+    await usuario.click(screen.getByRole('button', { name: 'Importar sección' }));
+
+    expect(screen.getByText(/no reconozco una hora/)).toBeTruthy();
+    expect(JSON.parse(almacen.getItem(CLAVE)).materiasCursadas[0].secciones ?? []).toEqual([]);
   });
 
   it('avisa de los choques entre las secciones elegidas', () => {
