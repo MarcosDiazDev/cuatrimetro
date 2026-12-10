@@ -346,6 +346,7 @@
 
 .evaluacion {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
   padding: 7px 10px;
@@ -355,11 +356,64 @@
   border-radius: var(--radio-chico);
 }
 
+.evaluacionDatos {
+  display: flex;
+  flex: 1 1 140px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
 .nombreEvaluacion {
-  flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.fechaEvaluacion {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--texto-suave);
+}
+
+.pendiente {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--amarillo);
+}
+
+.accionesResultado,
+.resultadoForm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.resultadoForm {
+  flex: 1 1 100%;
+}
+
+.resultadoForm input {
+  flex: 1 1 120px;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 7px 9px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--texto);
+  background: var(--superficie);
+  border: 1px solid var(--borde-fuerte);
+  border-radius: var(--radio-chico);
+}
+
+.resultadoForm input:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 1px;
+}
+
+.evaluacion > .error {
+  flex: 1 1 100%;
 }
 
 .puntosEvaluacion {

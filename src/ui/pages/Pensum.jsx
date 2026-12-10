@@ -87,6 +87,15 @@ export function Pensum() {
     dispatch({ tipo: ACCIONES.AGREGAR_EVALUACION, codigo: abierta.codigo, evaluacion });
   };
 
+  const registrarEvaluacion = (evaluacionId, obtenidos) => {
+    dispatch({
+      tipo: ACCIONES.REGISTRAR_EVALUACION,
+      codigo: abierta.codigo,
+      evaluacionId,
+      obtenidos,
+    });
+  };
+
   const quitarEvaluacion = (evaluacionId) => {
     dispatch({ tipo: ACCIONES.QUITAR_EVALUACION, codigo: abierta.codigo, evaluacionId });
   };
@@ -167,6 +176,7 @@ export function Pensum() {
           onGuardar={guardar}
           onQuitar={quitar}
           onAgregarEvaluacion={agregarEvaluacion}
+          onRegistrarEvaluacion={registrarEvaluacion}
           onQuitarEvaluacion={quitarEvaluacion}
           onCambiarPlantilla={cambiarPlantilla}
           onCerrar={() => setAbierta(null)}

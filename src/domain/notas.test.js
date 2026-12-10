@@ -4,6 +4,8 @@ import {
   alcanza,
   construirEvaluacion,
   construirPlantilla,
+  esPendiente,
+  evaluacionesPendientes,
   evaluacionesPorPeriodo,
   formularioEvaluacionInicial,
   necesarioPara,
@@ -13,6 +15,7 @@ import {
   plantillaPorDefecto,
   puntosAsegurados,
   puntosEvaluados,
+  puntosPendientes,
   puntosPlantilla,
   puntosRestantes,
   resumenMateria,
@@ -72,6 +75,22 @@ describe('puntos de la plantilla y las evaluaciones', () => {
   it('sin evaluaciones no hay puntos de ninguno de los dos', () => {
     expect(puntosAsegurados([])).toBe(0);
     expect(puntosEvaluados([])).toBe(0);
+  });
+
+  it('las pendientes no cuentan como evaluadas, pero sí como puntos pendientes', () => {
+    const evaluaciones = [...PARCIAL_20_DE_30, { posibles: 40, obtenidos: null }];
+    expect(puntosAsegurados(evaluaciones)).toBe(20);
+    expect(puntosEvaluados(evaluaciones)).toBe(30);
+    expect(puntosPendientes(evaluaciones)).toBe(40);
+    expect(evaluacionesPendientes(evaluaciones)).toHaveLength(1);
+    expect(esPendiente(evaluaciones[1])).toBe(true);
+    expect(esPendiente(evaluaciones[0])).toBe(false);
+  });
+
+  it('un cero es un resultado, no una evaluación pendiente', () => {
+    expect(esPendiente({ posibles: 10, obtenidos: 0 })).toBe(false);
+    expect(puntosAsegurados([{ posibles: 10, obtenidos: 0 }])).toBe(0);
+    expect(puntosEvaluados([{ posibles: 10, obtenidos: 0 }])).toBe(10);
   });
 
   it('los restantes son el total menos lo evaluado, y nunca bajan de 0', () => {
@@ -161,6 +180,8 @@ describe('resumenMateria', () => {
     expect(resumen.restantes).toBe(70);
     expect(resumen.techo).toBe(90);
     expect(resumen.nota).toBeCloseTo(66.67, 1);
+    expect(resumen.pendientes).toBe(0);
+    expect(resumen.puntosPendientes).toBe(0);
     expect(resumen.objetivos.a).toEqual({ objetivo: 90, necesario: 70, alcanza: true });
     expect(resumen.objetivos.b).toEqual({ objetivo: 80, necesario: 60, alcanza: true });
     expect(resumen.objetivos.c).toEqual({ objetivo: 70, necesario: 50, alcanza: true });
@@ -198,11 +219,26 @@ describe('validarEvaluacion', () => {
   });
 
   it('exige tipo y nombre', () => {
-    const errores = validarEvaluacion(formularioEvaluacionInicial()).errores;
+    const { errores } = validarEvaluacion(formularioEvaluacionInicial(), {
+      permitirPendiente: false,
+    });
     expect(errores.tipo).toBeDefined();
     expect(errores.nombre).toBeDefined();
     expect(errores.posibles).toBeDefined();
     expect(errores.obtenidos).toBeDefined();
+  });
+
+  it('acepta una evaluación pendiente sin puntos obtenidos', () => {
+    expect(validarEvaluacion({ ...completa, obtenidos: '' }).valida).toBe(true);
+    expect(validarEvaluacion({ ...completa, obtenidos: null }).valida).toBe(true);
+    expect(
+      validarEvaluacion({ ...completa, obtenidos: '' }, { permitirPendiente: false }).errores
+        .obtenidos,
+    ).toBeDefined();
+  });
+
+  it('acepta cero como resultado', () => {
+    expect(validarEvaluacion({ ...completa, obtenidos: 0 }).valida).toBe(true);
   });
 
   it('los puntos posibles pasan de 0 y lo obtenido cabe en ellos', () => {
@@ -233,6 +269,16 @@ describe('construirEvaluacion', () => {
       obtenidos: 20,
       fecha: null,
     });
+  });
+
+  it('deja obtenidos en null cuando la evaluación todavía no tiene resultado', () => {
+    const evaluacion = construirEvaluacion(
+      2,
+      { tipo: 'final', nombre: 'Final', posibles: '30', obtenidos: '', fecha: '2026-12-01' },
+      'e2',
+    );
+    expect(evaluacion.obtenidos).toBeNull();
+    expect(evaluacion.fecha).toBe('2026-12-01');
   });
 });
 

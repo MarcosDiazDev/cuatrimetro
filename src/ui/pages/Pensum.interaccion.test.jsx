@@ -265,7 +265,7 @@ describe('registrar las notas por periodo', () => {
     await usuario.selectOptions(screen.getByLabelText('Tipo de evaluación'), 'parcial');
     expect(screen.getByLabelText('Nombre de la evaluación').value).toBe('Parcial 1');
     await usuario.type(screen.getByLabelText('Vale (puntos)'), '30');
-    await usuario.type(screen.getByLabelText('Sacaste (puntos)'), '20');
+    await usuario.type(screen.getByLabelText('Sacaste (puntos, opcional)'), '20');
     await usuario.click(screen.getByRole('button', { name: 'Guardar evaluación' }));
 
     expect(screen.getByText(/Asegurados 20 de 100/)).toBeTruthy();
@@ -311,7 +311,7 @@ describe('registrar las notas por periodo', () => {
     await usuario.selectOptions(screen.getByLabelText('Tipo de evaluación'), 'parcial');
     expect(screen.getByLabelText('Nombre de la evaluación').value).toBe('Parcial 1');
     await usuario.type(screen.getByLabelText('Vale (puntos)'), '30');
-    await usuario.type(screen.getByLabelText('Sacaste (puntos)'), '20');
+    await usuario.type(screen.getByLabelText('Sacaste (puntos, opcional)'), '20');
     await usuario.click(screen.getByRole('button', { name: 'Guardar evaluación' }));
 
     await usuario.click(screen.getByRole('button', { name: 'Quitar Parcial 1' }));
@@ -319,6 +319,31 @@ describe('registrar las notas por periodo', () => {
     expect(screen.getByText('Sin evaluaciones en este periodo.')).toBeTruthy();
     expect(screen.getByText(/Asegurados 0 de 100/)).toBeTruthy();
     expect(JSON.parse(almacen.getItem(CLAVE)).materiasCursadas[0].evaluaciones).toEqual([]);
+  });
+
+  it('registra una evaluación pendiente y después su resultado', async () => {
+    const { almacen, usuario } = montarConCursada();
+    await abrirVista(usuario, 'Introducción a la elaboración de Algoritmos', 'Notas');
+
+    await usuario.click(screen.getByRole('button', { name: 'Agregar evaluación' }));
+    await usuario.selectOptions(screen.getByLabelText('Tipo de evaluación'), 'parcial');
+    await usuario.type(screen.getByLabelText('Vale (puntos)'), '30');
+    await usuario.click(screen.getByRole('button', { name: 'Guardar evaluación' }));
+
+    expect(screen.getByText('Pendiente · 30 pts')).toBeTruthy();
+    expect(screen.getByText(/Asegurados 0 de 100/)).toBeTruthy();
+    expect(screen.getByText(/1 pendiente/)).toBeTruthy();
+
+    await usuario.click(screen.getByRole('button', { name: 'Registrar resultado' }));
+    await usuario.type(screen.getByLabelText('Resultado de Parcial 1'), '20');
+    await usuario.click(screen.getByRole('button', { name: 'Guardar resultado' }));
+
+    expect(screen.getByText('20 / 30')).toBeTruthy();
+    expect(JSON.parse(almacen.getItem(CLAVE)).materiasCursadas[0].evaluaciones[0]).toMatchObject({
+      nombre: 'Parcial 1',
+      posibles: 30,
+      obtenidos: 20,
+    });
   });
 
   it('sugiere el nombre de la evaluación según el tipo y respeta lo que escribas', async () => {
@@ -349,7 +374,7 @@ describe('registrar las notas por periodo', () => {
     await usuario.click(screen.getByRole('button', { name: 'Agregar evaluación' }));
     await usuario.selectOptions(screen.getByLabelText('Tipo de evaluación'), 'parcial');
     await usuario.type(screen.getByLabelText('Vale (puntos)'), '10');
-    await usuario.type(screen.getByLabelText('Sacaste (puntos)'), '8');
+    await usuario.type(screen.getByLabelText('Sacaste (puntos, opcional)'), '8');
     await usuario.click(screen.getByRole('button', { name: 'Guardar evaluación' }));
 
     await usuario.click(screen.getByRole('button', { name: 'Agregar evaluación' }));
