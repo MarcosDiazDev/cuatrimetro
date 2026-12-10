@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { GPA_BECA, guardianBeca } from '../../domain/beca.js';
+import { etiquetaCuatrimestre } from '../../domain/cursada.js';
 import { UMBRAL_NOTIFY } from '../../domain/promedios.js';
 import { NOTA_POR_LETRA, simularLetra } from '../../domain/simulador.js';
 import estilos from './ResumenPromedios.module.css';
@@ -10,11 +11,14 @@ function fmt(valor, decimales = 2) {
   return valor.toFixed(decimales);
 }
 
-/** Chip de un cuatrimestre cursado con promedio, GPA y badge de notify. */
-function FilaCuatrimestre({ cuatrimestre, promedio, gpa, abierto, notify }) {
+/** Chip de un cuatrimestre cursado con promedio, GPA y avisos. */
+function FilaCuatrimestre({ cuatrimestre, promedio, gpa, abierto, notify, enRiesgo }) {
+  const etiqueta = etiquetaCuatrimestre(cuatrimestre) || cuatrimestre;
   return (
     <div className={`${estilos.filaCuat} ${notify ? estilos.filaCuatNotify : ''}`}>
-      <span className={estilos.labelCuat}>{cuatrimestre}</span>
+      <span className={estilos.labelCuat} title={cuatrimestre}>
+        {etiqueta}
+      </span>
       <span className={estilos.valoresCuat}>
         <span className={estilos.valorCuat} title="Promedio base 100">
           {fmt(promedio, 1)}
@@ -26,6 +30,11 @@ function FilaCuatrimestre({ cuatrimestre, promedio, gpa, abierto, notify }) {
         {abierto && (
           <span className={estilos.badgeAbierto} aria-label="Cuatrimestre en curso">
             en curso
+          </span>
+        )}
+        {enRiesgo && (
+          <span className={estilos.badgeRiesgo} aria-label="Cuatrimestre en riesgo">
+            en riesgo
           </span>
         )}
         {notify && (
@@ -45,6 +54,8 @@ function FilaCuatrimestre({ cuatrimestre, promedio, gpa, abierto, notify }) {
  *   resumenPromedios: {
  *     porCuatrimestre: Array<{ cuatrimestre: string, promedio: number|null, gpa: number|null, abierto: boolean, notify: boolean }>,
  *     acumulado: { creditos: number, puntos: number, sumaNotas: number, promedio: number|null, gpa: number|null },
+ *     acumuladoFinal: { creditos: number, puntos: number, sumaNotas: number, promedio: number|null, gpa: number|null },
+ *     creditosRestantes: number,
  *     notificaciones: { cantidad: number, maximo: number, perdida: boolean }
  *   },
  *   umbralGpaBeca: number,
@@ -56,10 +67,26 @@ export function ResumenPromedios({
   umbralGpaBeca = GPA_BECA,
   umbralNotify = UMBRAL_NOTIFY,
 }) {
-  const { porCuatrimestre, acumulado, notificaciones } = resumenPromedios;
+  const {
+    porCuatrimestre,
+    acumulado,
+    acumuladoFinal = acumulado,
+    creditosRestantes = null,
+    notificaciones,
+  } = resumenPromedios;
 
-  // Guardián de la beca
-  const guardian = guardianBeca(acumulado, { umbral: umbralGpaBeca });
+  const tieneFinal = acumuladoFinal.creditos > 0;
+  const principal = tieneFinal ? acumuladoFinal : acumulado;
+  const mostrarVivo = tieneFinal && acumulado.creditos > acumuladoFinal.creditos;
+
+  // El guardián usa las notas finales como lectura principal. La lectura en
+  // vivo queda como contexto para el cuatrimestre abierto.
+  const guardian = guardianBeca(principal, { umbral: umbralGpaBeca });
+  const guardianVivo = guardianBeca(acumulado, { umbral: umbralGpaBeca });
+  const cuatrimestres = porCuatrimestre.map((fila) => ({
+    ...fila,
+    enRiesgo: fila.abierto && fila.promedio !== null && fila.promedio < umbralNotify,
+  }));
 
   // Simulador «¿y si?»: lista de hipótesis { creditos, letra }
   const [hipotesis, setHipotesis] = useState([]);
@@ -78,14 +105,18 @@ export function ResumenPromedios({
 
   const resetSim = () => setHipotesis([]);
 
-  // Calcular resultado del simulador
-  let simAcumulado = acumulado;
+  // Simular sobre la misma base que usa el guardián.
+  let simAcumulado = principal;
   for (const h of hipotesis) {
     simAcumulado = simularLetra(simAcumulado, h.creditos, h.letra);
   }
   const simGuardian = guardianBeca(simAcumulado, { umbral: umbralGpaBeca });
 
   const sinDatos = acumulado.creditos === 0;
+  const creditosEnA = guardian.creditosEnA === null ? null : Math.ceil(guardian.creditosEnA);
+  const creditosEnAVivo =
+    guardianVivo.creditosEnA === null ? null : Math.ceil(guardianVivo.creditosEnA);
+  const etiquetaGpa = tieneFinal ? 'GPA con notas finales' : 'GPA en vivo';
 
   return (
     <section className={estilos.panel} aria-label="Promedios y guardián de la beca">
@@ -95,13 +126,13 @@ export function ResumenPromedios({
         ) : (
           <>
             <span className={estilos.metricaRapida}>
-              <span className={estilos.valorRapido}>{fmt(acumulado.promedio, 1)}</span>
+              <span className={estilos.valorRapido}>{fmt(principal.promedio, 1)}</span>
               <span className={estilos.labelRapido}>prom.</span>
             </span>
             <span className={estilos.separadorRapido} />
             <span className={estilos.metricaRapida}>
-              <span className={estilos.valorRapido}>{fmt(acumulado.gpa)}</span>
-              <span className={estilos.labelRapido}>GPA</span>
+              <span className={estilos.valorRapido}>{fmt(principal.gpa)}</span>
+              <span className={estilos.labelRapido}>{tieneFinal ? 'GPA final' : 'GPA vivo'}</span>
             </span>
             <span className={estilos.separadorRapido} />
             <span
@@ -149,20 +180,38 @@ export function ResumenPromedios({
                 <span>Cuatrimestre</span>
                 <span>Prom. / GPA</span>
               </div>
-              {porCuatrimestre.map((row) => (
+              {cuatrimestres.map((row) => (
                 <FilaCuatrimestre key={row.cuatrimestre} {...row} />
               ))}
 
-              {/* Acumulado */}
+              {/* Acumulado final */}
               <div className={estilos.filaAcumulado}>
-                <span className={estilos.labelCuat}>Acumulado</span>
+                <span className={estilos.labelCuat}>
+                  Acumulado
+                  <span className={estilos.etiquetaChica}>{tieneFinal ? 'final' : 'en vivo'}</span>
+                </span>
                 <span className={estilos.valoresCuat}>
-                  <span className={estilos.valorAcum}>{fmt(acumulado.promedio, 1)}</span>
+                  <span className={estilos.valorAcum}>{fmt(principal.promedio, 1)}</span>
                   <span className={estilos.sepCuat}>/</span>
-                  <span className={estilos.valorAcum}>{fmt(acumulado.gpa)}</span>
+                  <span className={estilos.valorAcum}>{fmt(principal.gpa)}</span>
                 </span>
               </div>
-              <p className={estilos.notaEnVivo}>Incluye lo evaluado de las materias en curso.</p>
+              {mostrarVivo && (
+                <div className={`${estilos.filaAcumulado} ${estilos.filaAcumuladoVivo}`}>
+                  <span className={estilos.labelCuat}>En vivo</span>
+                  <span className={estilos.valoresCuat}>
+                    <span className={estilos.valorCuat}>{fmt(acumulado.promedio, 1)}</span>
+                    <span className={estilos.sepCuat}>/</span>
+                    <span className={estilos.valorCuat}>{fmt(acumulado.gpa)}</span>
+                  </span>
+                </div>
+              )}
+              <p className={estilos.notaEnVivo}>
+                {tieneFinal
+                  ? 'El acumulado final solo incluye materias cerradas.'
+                  : 'Incluye lo evaluado de las materias en curso.'}
+                {mostrarVivo && ' La lectura en vivo añade las materias en curso.'}
+              </p>
 
               {/* Notify */}
               <div
@@ -192,11 +241,18 @@ export function ResumenPromedios({
             {/* ── Columna derecha: guardián + simulador ── */}
             <div className={estilos.columna}>
               {/* Guardián */}
-              <h2 className={estilos.tituloColumna}>Guardián de la beca</h2>
+              <div className={estilos.cabeceraGuardian}>
+                <h2 className={estilos.tituloColumna}>Guardián de la beca</h2>
+                {guardian.alcanza ? (
+                  <span className={estilos.badgeOk}>Protegida</span>
+                ) : (
+                  <span className={estilos.badgeRiesgo}>Beca en riesgo</span>
+                )}
+              </div>
               <div className={estilos.guardianGrid}>
                 <div className={estilos.guardianMetrica}>
-                  <span className={estilos.guardianValor}>{fmt(acumulado.gpa)}</span>
-                  <span className={estilos.guardianLabel}>GPA actual</span>
+                  <span className={estilos.guardianValor}>{fmt(principal.gpa)}</span>
+                  <span className={estilos.guardianLabel}>{etiquetaGpa}</span>
                 </div>
                 <div className={estilos.guardianMetrica}>
                   <span className={estilos.guardianValor}>{fmt(umbralGpaBeca)}</span>
@@ -212,9 +268,17 @@ export function ResumenPromedios({
                   </span>
                   <span className={estilos.guardianLabel}>Margen</span>
                 </div>
-                {!guardian.alcanza && guardian.creditosEnA !== null && (
+                {!guardian.alcanza && creditosEnA !== null && (
                   <div className={`${estilos.guardianMetrica} ${estilos.valorNegativo}`}>
-                    <span className={estilos.guardianValor}>{fmt(guardian.creditosEnA, 1)}</span>
+                    <span className={estilos.guardianValor}>
+                      {creditosEnA}
+                      {creditosRestantes !== null && (
+                        <small className={estilos.guardianValorChico}>
+                          {' '}
+                          de {creditosRestantes}
+                        </small>
+                      )}
+                    </span>
                     <span className={estilos.guardianLabel}>Créditos en A para volver</span>
                   </div>
                 )}
@@ -225,6 +289,20 @@ export function ResumenPromedios({
                   </div>
                 )}
               </div>
+              {mostrarVivo && (
+                <p
+                  className={`${estilos.notaVivo} ${!guardianVivo.alcanza ? estilos.notaVivoRiesgo : ''}`}
+                >
+                  En vivo: GPA {fmt(acumulado.gpa)}, margen{' '}
+                  {guardianVivo.margen !== null
+                    ? `${guardianVivo.margen >= 0 ? '+' : ''}${fmt(guardianVivo.margen)}`
+                    : '—'}
+                  {!guardianVivo.alcanza && creditosEnAVivo !== null
+                    ? ` · ${creditosEnAVivo} créditos en A para volver`
+                    : ''}
+                  . Las materias en curso todavía pueden mover esta lectura.
+                </p>
+              )}
 
               {/* Simulador ¿y si? */}
               <h2 className={`${estilos.tituloColumna} ${estilos.tituloSim}`}>

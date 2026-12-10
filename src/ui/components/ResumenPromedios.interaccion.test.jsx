@@ -72,9 +72,9 @@ describe('ResumenPromedios: resumen y cuatrimestres', () => {
     montar();
 
     expect(screen.getByRole('heading', { name: 'Por cuatrimestre' })).toBeTruthy();
-    expect(screen.getByText('2026-1')).toBeTruthy();
-    expect(screen.getByText('Acumulado')).toBeTruthy();
-    expect(screen.getByText('Incluye lo evaluado de las materias en curso.')).toBeTruthy();
+    expect(screen.getByText('Ene–Abr 2026')).toBeTruthy();
+    expect(screen.getByText(/Acumulado/)).toBeTruthy();
+    expect(screen.getByText('El acumulado final solo incluye materias cerradas.')).toBeTruthy();
     expect(screen.getByText('0 de 3 notify')).toBeTruthy();
     expect(screen.queryByLabelText('Notify')).toBeNull();
   });
@@ -90,7 +90,7 @@ describe('ResumenPromedios: resumen y cuatrimestres', () => {
 });
 
 describe('ResumenPromedios: GPA en vivo y notify', () => {
-  it('suma la nota actual de una materia en curso al promedio y al GPA', () => {
+  it('muestra la lectura final y la lectura en vivo por separado', () => {
     montar([
       aprobada('TI-101', 100),
       enCurso('TDS-001', '2026-2', [
@@ -98,9 +98,12 @@ describe('ResumenPromedios: GPA en vivo y notify', () => {
       ]),
     ]);
 
+    expect(screen.getByText('GPA con notas finales')).toBeTruthy();
+    expect(screen.getByText('En vivo')).toBeTruthy();
     expect(screen.getAllByText('90.0').length).toBeGreaterThan(0);
     expect(screen.getAllByText('3.50').length).toBeGreaterThan(0);
     expect(screen.getByLabelText('Cuatrimestre en curso')).toBeTruthy();
+    expect(screen.getByText(/Las materias en curso todavía pueden mover/)).toBeTruthy();
   });
 
   it('usa el umbral de notify recibido por props', () => {
@@ -136,6 +139,7 @@ describe('ResumenPromedios: GPA en vivo y notify', () => {
     montar(abierta, { umbralNotify: 88 }, { umbralNotify: 88 });
 
     expect(screen.getByLabelText('Cuatrimestre en curso')).toBeTruthy();
+    expect(screen.getByLabelText('Cuatrimestre en riesgo')).toBeTruthy();
     expect(screen.queryByLabelText('Notify')).toBeNull();
     expect(screen.getByText('0 de 3 notify')).toBeTruthy();
   });
