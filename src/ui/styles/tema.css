@@ -35,3 +35,31 @@
   --fuente: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
 }
+
+:root[data-tema='claro'] {
+  color-scheme: light;
+
+  --fondo: #f5f4fb;
+  --superficie: #ffffff;
+  --superficie-alta: #f0eef9;
+  --borde: #ddd8ee;
+  --borde-fuerte: #c7bfe0;
+
+  --texto: #1c1830;
+  --texto-suave: #625c7a;
+
+  --marca: #6d28d9;
+  --marca-clara: #7c3aed;
+  --acento: #0e7490;
+
+  --aprobada: #15803d;
+  --en-curso: #0e7490;
+  --reprobada: #dc2626;
+  --retirada: #c2410c;
+  --amarillo: #a16207;
+  --pendiente: #64748b;
+  --cursada: #7c3aed;
+  --error: #be123c;
+
+  --sombra: 0 18px 40px -24px rgba(28, 24, 48, 0.28);
+}

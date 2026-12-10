@@ -27,6 +27,102 @@ const PATRON_HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 const PATRON_FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const SEMANAS_POR_DEFECTO = 16;
 
+const ALIAS_DIAS = Object.freeze({
+  lunes: 1,
+  lun: 1,
+  martes: 2,
+  mar: 2,
+  miercoles: 3,
+  mie: 3,
+  mier: 3,
+  jueves: 4,
+  jue: 4,
+  viernes: 5,
+  vie: 5,
+  sabado: 6,
+  sab: 6,
+  domingo: 0,
+  dom: 0,
+});
+
+/** Pasa un texto a minúsculas y sin acentos para reconocer días y horas. */
+function normalizarTexto(texto) {
+  return String(texto ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+/**
+ * Lee un horario pegado en texto, con una línea por bloque:
+ * «Lunes 08:00-09:30» o «Miércoles de 10:00 a 11:30».
+ * @param {string} texto
+ * @returns {{ valido: boolean, bloques: Array<{ dia: number, inicio: string, fin: string }>, errores: string[] }}
+ */
+export function parsearHorarioPegado(texto) {
+  const lineas = String(texto ?? '')
+    .split(/\r?\n/)
+    .map((linea) => linea.trim())
+    .filter(Boolean);
+  const bloques = [];
+  const errores = [];
+
+  if (lineas.length === 0) {
+    return {
+      valido: false,
+      bloques,
+      errores: ['Pega al menos una línea con día y hora, por ejemplo «Lunes 08:00-09:30».'],
+    };
+  }
+
+  lineas.forEach((linea, indice) => {
+    const normalizada = normalizarTexto(linea);
+    const dias = [
+      ...new Set(
+        normalizada
+          .split(/[^a-z]+/)
+          .map((token) => ALIAS_DIAS[token])
+          .filter((dia) => dia !== undefined),
+      ),
+    ];
+
+    if (dias.length === 0) {
+      errores.push(`Línea ${indice + 1}: no reconozco el día.`);
+      return;
+    }
+    if (dias.length > 1) {
+      errores.push(`Línea ${indice + 1}: escribe un solo día por línea.`);
+      return;
+    }
+
+    const rangos = [
+      ...normalizada.matchAll(/(\d{1,2}):(\d{2})\s*(?:-|–|—|a|hasta)\s*(\d{1,2}):(\d{2})/g),
+    ];
+    if (rangos.length === 0) {
+      errores.push(`Línea ${indice + 1}: no reconozco una hora como 08:00-09:30.`);
+      return;
+    }
+
+    rangos.forEach(([, horasInicio, minutosInicio, horasFin, minutosFin]) => {
+      const inicio = `${horasInicio.padStart(2, '0')}:${minutosInicio}`;
+      const fin = `${horasFin.padStart(2, '0')}:${minutosFin}`;
+      const inicioMinutos = horaAMinutos(inicio);
+      const finMinutos = horaAMinutos(fin);
+      if (inicioMinutos === null || finMinutos === null) {
+        errores.push(`Línea ${indice + 1}: la hora no es válida.`);
+        return;
+      }
+      if (finMinutos <= inicioMinutos) {
+        errores.push(`Línea ${indice + 1}: la hora de fin debe ser posterior al inicio.`);
+        return;
+      }
+      bloques.push({ dia: dias[0], inicio, fin });
+    });
+  });
+
+  return { valido: errores.length === 0 && bloques.length > 0, bloques, errores };
+}
+
 /** Etiqueta de un día; un valor desconocido devuelve una cadena vacía. */
 export function etiquetaDia(dia) {
   return DIAS.find((opcion) => opcion.valor === Number(dia))?.etiqueta ?? '';

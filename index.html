@@ -3,7 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b0b12" />
+    <meta
+      name="description"
+      content="Cuatrímetro: pensum, notas, promedios, beca, horario y proyección de tu carrera."
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Cuatrímetro" />
+    <script>
+      try {
+        const guardado = JSON.parse(localStorage.getItem('cuatrimetro:expediente') ?? 'null');
+        if (guardado?.configuracion?.tema === 'claro') {
+          document.documentElement.dataset.tema = 'claro';
+        }
+      } catch {
+        // Sin expediente legible: se queda el tema oscuro.
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
