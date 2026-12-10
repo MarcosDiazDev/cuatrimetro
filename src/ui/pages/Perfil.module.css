@@ -108,6 +108,35 @@
   accent-color: var(--marca);
 }
 
+.opcionesTema {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin: 0;
+  padding: 16px 20px 20px;
+  border: 0;
+}
+
+.opcionesTema .etiqueta {
+  width: 100%;
+  padding: 0;
+}
+
+.opcionTema {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--texto);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.opcionTema input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--marca);
+}
+
 .acciones,
 .filaHoras {
   display: flex;
@@ -168,7 +197,8 @@
     padding: 20px 24px 0;
   }
 
-  .formulario {
+  .formulario,
+  .opcionesTema {
     padding: 18px 24px 24px;
   }
 }
