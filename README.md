@@ -6,11 +6,6 @@ Tracker universitario para la carrera de **Tecnólogo en Desarrollo de Software*
 
 **[Ver demo](https://cuatrimetro.vercel.app/)**
 
-<!-- Capturas: guárdalas en docs/capturas/ y quita este comentario.
-![Pensum](docs/capturas/pensum.png)
-![Promedios y beca](docs/capturas/promedios.png)
--->
-
 ## Qué hace
 
 - **Notas por periodo:** calcula cuántos puntos faltan para sacar A, B o C.
