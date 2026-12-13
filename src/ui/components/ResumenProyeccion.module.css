@@ -187,6 +187,20 @@
   .dosColumnas {
     grid-template-columns: 1fr;
   }
+
+  .lista {
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .item {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+
+  .detalle {
+    grid-column: 2;
+    white-space: normal;
+  }
 }
 
 .subtitulo {

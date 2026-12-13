@@ -24,6 +24,21 @@
   color: var(--texto-suave);
 }
 
+.proximo {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--texto);
+  background: var(--superficie);
+  border-left: 3px solid var(--acento);
+  border-radius: var(--radio-chico);
+}
+
+.proximoNombre {
+  font-weight: 600;
+}
+
 .campo {
   display: flex;
   flex-direction: column;

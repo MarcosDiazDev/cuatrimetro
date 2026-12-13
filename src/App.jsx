@@ -9,6 +9,7 @@ import { Promedios } from './ui/pages/Promedios.jsx';
 import { Proyeccion } from './ui/pages/Proyeccion.jsx';
 import { RUTAS, tituloDeRuta } from './ui/router/rutas.js';
 import { useRuta } from './ui/router/useRuta.js';
+import { useExpediente } from './state/expedienteContext.js';
 import estilos from './App.module.css';
 
 function contenidoDeRuta(ruta) {
@@ -32,6 +33,15 @@ function contenidoDeRuta(ruta) {
 
 function App() {
   const ruta = useRuta();
+  const { datos } = useExpediente();
+  const tema = datos.configuracion?.tema === 'claro' ? 'claro' : 'oscuro';
+
+  useEffect(() => {
+    document.documentElement.dataset.tema = tema;
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', tema === 'claro' ? '#f5f4fb' : '#0b0b12');
+  }, [tema]);
 
   useEffect(() => {
     document.title = `${tituloDeRuta(ruta)} · Cuatrímetro`;

@@ -350,7 +350,8 @@
 
 .estadoAbierto,
 .estadoNotify,
-.estadoCerrado {
+.estadoCerrado,
+.estadoRiesgo {
   display: inline-block;
   padding: 3px 7px;
   border-radius: 999px;
@@ -367,6 +368,11 @@
 .estadoNotify {
   background: color-mix(in srgb, var(--amarillo) 14%, transparent);
   color: var(--amarillo);
+}
+
+.estadoRiesgo {
+  background: color-mix(in srgb, var(--reprobada) 14%, transparent);
+  color: var(--reprobada);
 }
 
 .estadoCerrado {

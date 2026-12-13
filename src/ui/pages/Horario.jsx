@@ -8,12 +8,17 @@ import {
   construirSeccion,
   cursadasSinNotas,
   detectarChoques,
+  diasHasta,
   entradasHorario,
   entradasPorDia,
   etiquetaDia,
   etiquetaModalidad,
   eventosEvaluaciones,
+  eventosPrioritarios,
+  eventosVencidos,
   formularioSeccionInicial,
+  parsearHorarioPegado,
+  proximoEventoPendiente,
   proximosEventos,
   resumenSemana,
   textoICS,
@@ -42,6 +47,16 @@ function formatearFecha(fecha) {
     day: 'numeric',
     month: 'short',
   });
+}
+
+/** Cuenta regresiva en palabras para una fecha AAAA-MM-DD. */
+function textoCuenta(fecha) {
+  const dias = diasHasta(fecha);
+  if (dias === null) return '';
+  if (dias < 0) return `venció hace ${Math.abs(dias)} día${Math.abs(dias) === 1 ? '' : 's'}`;
+  if (dias === 0) return 'es hoy';
+  if (dias === 1) return 'es mañana';
+  return `faltan ${dias} días`;
 }
 
 function Campo({ id, etiqueta, error, children }) {
@@ -269,17 +284,29 @@ export function Horario() {
   const { datos, dispatch } = useExpediente();
   const [editando, setEditando] = useState(null);
   const [mensajeExportacion, setMensajeExportacion] = useState(null);
+  const [materiaImportar, setMateriaImportar] = useState('');
+  const [horarioPegado, setHorarioPegado] = useState('');
+  const [errorImportar, setErrorImportar] = useState(null);
+  const [mensajeImportar, setMensajeImportar] = useState(null);
   const { materias } = pensum;
   const indice = indicePorCodigo(materias);
 
   const cursadas = datos.materiasCursadas.filter(
     (cursada) => cursada.estado === ESTADOS.EN_CURSO || (cursada.secciones?.length ?? 0) > 0,
   );
+  const importables = datos.materiasCursadas.filter(
+    (cursada) => cursada.estado === ESTADOS.EN_CURSO,
+  );
   const entradas = entradasHorario(datos.materiasCursadas, materias);
   const choques = detectarChoques(entradas);
   const sinNotas = cursadasSinNotas(datos.materiasCursadas);
   const eventos = eventosEvaluaciones(datos.materiasCursadas, materias);
-  const proximos = proximosEventos(eventos, new Date(), 8);
+  const hoy = new Date();
+  const pendientes = eventos.filter((evento) => evento.pendiente);
+  const proximos = proximosEventos(pendientes, hoy, 8);
+  const prioridades = eventosPrioritarios(eventos, hoy, 5);
+  const vencidos = eventosVencidos(eventos, hoy);
+  const proximo = proximoEventoPendiente(eventos, hoy);
   const resumen = resumenSemana(entradas, eventos);
   const grupos = entradasPorDia(entradas);
   const idsEnChoque = new Set(choques.flatMap((choque) => [choque.a.id, choque.b.id]));
@@ -317,12 +344,48 @@ export function Horario() {
   };
 
   const exportar = () => {
-    if (entradas.length === 0) {
-      setMensajeExportacion('Elige al menos una sección para exportar el horario.');
+    if (entradas.length === 0 && eventos.length === 0) {
+      setMensajeExportacion('Elige una sección o agrega una evaluación con fecha para exportar.');
       return;
     }
-    descargarHorario(textoICS(entradas));
+    descargarHorario(textoICS(entradas, { eventos }));
     setMensajeExportacion('Calendario descargado. Impórtalo en Google Calendar.');
+  };
+
+  const importarHorarioPegado = (evento) => {
+    evento.preventDefault();
+    setErrorImportar(null);
+    setMensajeImportar(null);
+
+    if (!materiaImportar) {
+      setErrorImportar('Elige la materia a la que pertenece el horario.');
+      return;
+    }
+
+    const resultado = parsearHorarioPegado(horarioPegado);
+    if (!resultado.valido) {
+      setErrorImportar(resultado.errores.join(' '));
+      return;
+    }
+
+    const nombre = indice.get(materiaImportar)?.nombre ?? materiaImportar;
+    dispatch({
+      tipo: ACCIONES.AGREGAR_SECCION,
+      codigo: materiaImportar,
+      seccion: {
+        id: nuevoId(),
+        profesor: '',
+        modalidad: 'presencial',
+        aula: '',
+        horarios: resultado.bloques,
+      },
+    });
+    setHorarioPegado('');
+    setMensajeImportar(
+      `Se agregó una sección de ${nombre} con ${resultado.bloques.length} bloque${
+        resultado.bloques.length === 1 ? '' : 's'
+      }.`,
+    );
   };
 
   return (
@@ -334,7 +397,7 @@ export function Horario() {
           type="button"
           className={estilos.btnPrimario}
           onClick={exportar}
-          disabled={entradas.length === 0}
+          disabled={entradas.length === 0 && eventos.length === 0}
         >
           Exportar a Google Calendar
         </button>
@@ -350,14 +413,51 @@ export function Horario() {
           <span className={estilos.resumenEtiqueta}>choques</span>
         </div>
         <div>
-          <span className={estilos.resumenValor}>{eventos.length}</span>
-          <span className={estilos.resumenEtiqueta}>evaluaciones con fecha</span>
+          <span className={estilos.resumenValor}>{pendientes.length}</span>
+          <span className={estilos.resumenEtiqueta}>evaluaciones pendientes</span>
         </div>
         <div>
           <span className={estilos.resumenValor}>{resumen.clases}</span>
           <span className={estilos.resumenEtiqueta}>bloques esta semana</span>
         </div>
       </section>
+
+      {proximo && (
+        <section
+          className={estilos.cuentaRegresiva}
+          aria-labelledby="horario-proxima"
+          role="status"
+        >
+          <p className={estilos.cuentaEtiqueta}>Próxima evaluación</p>
+          <h2 id="horario-proxima" className={estilos.cuentaTitulo}>
+            {proximo.nombre || proximo.tipo} · {proximo.materia}
+          </h2>
+          <p className={estilos.cuentaDetalle}>
+            {formatearFecha(proximo.fecha)} · {textoCuenta(proximo.fecha)} · {proximo.posibles}{' '}
+            puntos en juego
+          </p>
+        </section>
+      )}
+
+      {vencidos.length > 0 && (
+        <section className={estilos.alertaVencidas} role="alert" aria-labelledby="horario-vencidas">
+          <h2 id="horario-vencidas">
+            {vencidos.length === 1
+              ? 'Tienes una evaluación vencida sin resultado'
+              : `Tienes ${vencidos.length} evaluaciones vencidas sin resultado`}
+          </h2>
+          <ul>
+            {vencidos.map((evento) => (
+              <li key={evento.id}>
+                {evento.materia} · {evento.nombre || evento.tipo} · {formatearFecha(evento.fecha)}
+              </li>
+            ))}
+          </ul>
+          <Enlace href="/" className={estilos.enlaceAlerta}>
+            Registrar resultados en el pensum
+          </Enlace>
+        </section>
+      )}
 
       {choques.length > 0 && (
         <section className={estilos.alerta} role="alert" aria-labelledby="horario-choques">
@@ -401,6 +501,80 @@ export function Horario() {
           {mensajeExportacion}
         </p>
       )}
+
+      <section className={estilos.tarjeta} aria-labelledby="horario-importar">
+        <div className={estilos.cabeceraTarjeta}>
+          <h2 id="horario-importar" className={estilos.tituloTarjeta}>
+            Importar horario pegado
+          </h2>
+          <p className={estilos.ayuda}>
+            Pega una línea por bloque, por ejemplo «Lunes 08:00-09:30». Se crea una sección
+            presencial con esos bloques.
+          </p>
+        </div>
+        {importables.length === 0 ? (
+          <p className={estilos.vacioTexto}>
+            Necesitas al menos una materia en curso para importar su horario.
+          </p>
+        ) : (
+          <form className={estilos.formularioImportar} onSubmit={importarHorarioPegado} noValidate>
+            <div className={estilos.camposImportar}>
+              <Campo id="horario-importar-materia" etiqueta="Materia">
+                <select
+                  id="horario-importar-materia"
+                  className={estilos.input}
+                  value={materiaImportar}
+                  onChange={(evento) => {
+                    setMateriaImportar(evento.target.value);
+                    setErrorImportar(null);
+                    setMensajeImportar(null);
+                  }}
+                >
+                  <option value="">Elige…</option>
+                  {importables.map((cursada) => (
+                    <option key={cursada.codigo} value={cursada.codigo}>
+                      {cursada.codigo} · {indice.get(cursada.codigo)?.nombre ?? 'Materia'}
+                    </option>
+                  ))}
+                </select>
+              </Campo>
+              <Campo id="horario-importar-texto" etiqueta="Horario pegado">
+                <textarea
+                  id="horario-importar-texto"
+                  className={`${estilos.input} ${estilos.textarea}`}
+                  rows={4}
+                  value={horarioPegado}
+                  placeholder={'Lunes 08:00-09:30\nMiércoles 10:00-11:30'}
+                  onChange={(evento) => {
+                    setHorarioPegado(evento.target.value);
+                    setErrorImportar(null);
+                    setMensajeImportar(null);
+                  }}
+                />
+              </Campo>
+            </div>
+            {errorImportar && (
+              <p className={estilos.errorCampo} role="alert">
+                {errorImportar}
+              </p>
+            )}
+            {mensajeImportar && (
+              <p className={estilos.mensaje} role="status">
+                {mensajeImportar}
+              </p>
+            )}
+            <div className={estilos.accionesImportar}>
+              <button
+                type="submit"
+                className={estilos.btnPrimario}
+                disabled={horarioPegado.trim() === ''}
+              >
+                Importar sección
+              </button>
+            </div>
+          </form>
+        )}
+      </section>
 
       <section className={estilos.tarjeta} aria-labelledby="horario-materias">
         <div className={estilos.cabeceraTarjeta}>
@@ -572,13 +746,44 @@ export function Horario() {
         </div>
       </section>
 
+      <section className={estilos.tarjeta} aria-labelledby="horario-prioridades">
+        <div className={estilos.cabeceraTarjeta}>
+          <h2 id="horario-prioridades" className={estilos.tituloTarjeta}>
+            Prioridades
+          </h2>
+          <p className={estilos.ayuda}>
+            Lo pendiente que más pesa: primero las vencidas y luego las fechas con más puntos en
+            juego.
+          </p>
+        </div>
+        {prioridades.length === 0 ? (
+          <p className={estilos.vacioTexto}>
+            Sin evaluaciones pendientes. Agrega fechas desde el panel de cada materia.
+          </p>
+        ) : (
+          <ol className={estilos.prioridades}>
+            {prioridades.map((evento) => (
+              <li key={evento.id} className={estilos.prioridad}>
+                <span className={estilos.prioridadPuntos}>{evento.posibles} pts</span>
+                <span className={estilos.prioridadNombre}>
+                  {evento.materia} · {evento.nombre || evento.tipo}
+                </span>
+                <span className={evento.vencida ? estilos.prioridadVencida : estilos.prioridadDias}>
+                  {textoCuenta(evento.fecha)}
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+
       <section className={estilos.tarjeta} aria-labelledby="horario-eventos">
         <div className={estilos.cabeceraTarjeta}>
           <h2 id="horario-eventos" className={estilos.tituloTarjeta}>
             Entregas y parciales
           </h2>
           <p className={estilos.ayuda}>
-            Las próximas evaluaciones con fecha de tus materias registradas.
+            Las próximas evaluaciones pendientes con fecha de tus materias registradas.
           </p>
         </div>
         {proximos.length === 0 ? (
@@ -597,6 +802,7 @@ export function Horario() {
                       {evento.periodo && (
                         <span className={estilos.periodoEvento}> · periodo {evento.periodo}</span>
                       )}
+                      <span className={estilos.puntosEvento}> · {evento.posibles} pts</span>
                     </li>
                   ))}
                 </ul>

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import pensum from '../../data/pensum.json';
+import { etiquetaCuatrimestre } from '../../domain/cursada.js';
 import { resumenMotivacion } from '../../domain/historial.js';
 import { useExpediente } from '../../state/expedienteContext.js';
 import { GraficaEvolucion } from '../components/GraficaEvolucion.jsx';
@@ -10,6 +11,10 @@ import estilos from './Historial.module.css';
 function fmt(valor, decimales = 2) {
   if (valor === null || valor === undefined) return '—';
   return valor.toFixed(decimales);
+}
+
+function etiquetaPeriodo(valor) {
+  return etiquetaCuatrimestre(valor) || valor;
 }
 
 function avance(actual, meta) {
@@ -139,7 +144,7 @@ export function Historial() {
                   <span className={estilos.hitoEstado}>
                     {hito.alcanzado
                       ? hito.alcanzadoEn
-                        ? `Alcanzado en ${hito.alcanzadoEn}`
+                        ? `Alcanzado en ${etiquetaPeriodo(hito.alcanzadoEn)}`
                         : 'Alcanzado'
                       : `Faltan ${hito.faltan}`}
                   </span>
@@ -226,26 +231,34 @@ export function Historial() {
                   </tr>
                 </thead>
                 <tbody>
-                  {historial.map((fila) => (
-                    <tr key={fila.cuatrimestre}>
-                      <th scope="row">{fila.cuatrimestre}</th>
-                      <td>{fila.creditos}</td>
-                      <td>{fmt(fila.promedio, 1)}</td>
-                      <td>{fmt(fila.gpa)}</td>
-                      <td>
-                        {fmt(fila.promedioAcumulado, 1)} / {fmt(fila.gpaAcumulado)}
-                      </td>
-                      <td>
-                        {fila.abierto ? (
-                          <span className={estilos.estadoAbierto}>En curso</span>
-                        ) : fila.notify ? (
-                          <span className={estilos.estadoNotify}>Notify</span>
-                        ) : (
-                          <span className={estilos.estadoCerrado}>Cerrado</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                  {historial.map((fila) => {
+                    const enRiesgo =
+                      fila.abierto && fila.promedio !== null && fila.promedio < umbralNotify;
+                    return (
+                      <tr key={fila.cuatrimestre}>
+                        <th scope="row" title={fila.cuatrimestre}>
+                          {etiquetaPeriodo(fila.cuatrimestre)}
+                        </th>
+                        <td>{fila.creditos}</td>
+                        <td>{fmt(fila.promedio, 1)}</td>
+                        <td>{fmt(fila.gpa)}</td>
+                        <td>
+                          {fmt(fila.promedioAcumulado, 1)} / {fmt(fila.gpaAcumulado)}
+                        </td>
+                        <td>
+                          {enRiesgo ? (
+                            <span className={estilos.estadoRiesgo}>En riesgo</span>
+                          ) : fila.abierto ? (
+                            <span className={estilos.estadoAbierto}>En curso</span>
+                          ) : fila.notify ? (
+                            <span className={estilos.estadoNotify}>Notify</span>
+                          ) : (
+                            <span className={estilos.estadoCerrado}>Cerrado</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

@@ -112,6 +112,10 @@ export function Perfil() {
     setEstadoHoras('Horas guardadas.');
   };
 
+  const cambiarTema = (tema) => {
+    dispatch({ tipo: ACCIONES.ACTUALIZAR_TEMA, tema });
+  };
+
   const exportar = () => {
     setErrorImportacion(null);
     descargar(textoExportacion(datos));
@@ -295,6 +299,42 @@ export function Perfil() {
             )}
           </div>
         </form>
+      </section>
+
+      <section className={estilos.tarjeta} aria-labelledby="perfil-apariencia">
+        <div className={estilos.cabeceraTarjeta}>
+          <h2 id="perfil-apariencia" className={estilos.tituloTarjeta}>
+            Apariencia
+          </h2>
+          <p className={estilos.ayuda}>
+            Elige el tema de la app. Se guarda al instante en este navegador.
+          </p>
+        </div>
+        <fieldset className={estilos.opcionesTema}>
+          <legend className={estilos.etiqueta}>Tema</legend>
+          <label className={estilos.opcionTema} htmlFor="perfil-tema-oscuro">
+            <input
+              id="perfil-tema-oscuro"
+              type="radio"
+              name="perfil-tema"
+              value="oscuro"
+              checked={(configuracion.tema ?? 'oscuro') === 'oscuro'}
+              onChange={() => cambiarTema('oscuro')}
+            />
+            <span>Oscuro</span>
+          </label>
+          <label className={estilos.opcionTema} htmlFor="perfil-tema-claro">
+            <input
+              id="perfil-tema-claro"
+              type="radio"
+              name="perfil-tema"
+              value="claro"
+              checked={configuracion.tema === 'claro'}
+              onChange={() => cambiarTema('claro')}
+            />
+            <span>Claro</span>
+          </label>
+        </fieldset>
       </section>
 
       <section className={estilos.tarjeta} aria-labelledby="perfil-expediente">

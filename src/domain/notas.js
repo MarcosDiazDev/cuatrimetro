@@ -56,11 +56,13 @@ export function formularioEvaluacionInicial() {
 }
 
 /**
- * Revisa el formulario de una evaluación.
+ * Revisa el formulario de una evaluación. Los puntos obtenidos pueden quedar
+ * vacíos para registrar una evaluación pendiente; un cero sí es un resultado.
  * @param {{ tipo?: string, nombre?: string, posibles?: number | string | null, obtenidos?: number | string | null, fecha?: string }} formulario
+ * @param {{ permitirPendiente?: boolean }} [opciones]
  * @returns {{ valida: boolean, errores: Record<string, string> }}
  */
-export function validarEvaluacion(formulario) {
+export function validarEvaluacion(formulario, { permitirPendiente = true } = {}) {
   const errores = {};
 
   if (!TIPOS_EVALUACION.some((tipo) => tipo.valor === formulario.tipo)) {
@@ -79,7 +81,7 @@ export function validarEvaluacion(formulario) {
 
   const obtenidos = leerNumero(formulario.obtenidos);
   if (obtenidos === null) {
-    errores.obtenidos = 'Escribe los puntos obtenidos';
+    if (!permitirPendiente) errores.obtenidos = 'Escribe los puntos obtenidos';
   } else if (Number.isNaN(obtenidos) || obtenidos < 0) {
     errores.obtenidos = 'Los puntos obtenidos no pueden ser negativos';
   } else if (!Number.isNaN(posibles) && obtenidos > posibles) {
@@ -95,15 +97,26 @@ export function validarEvaluacion(formulario) {
 
 /** Convierte el formulario, ya validado, en una evaluación guardable. */
 export function construirEvaluacion(periodo, formulario, id) {
+  const obtenidos = leerNumero(formulario.obtenidos);
   return {
     id,
     periodo,
     tipo: formulario.tipo,
     nombre: formulario.nombre.trim(),
     posibles: Number(formulario.posibles),
-    obtenidos: Number(formulario.obtenidos),
+    obtenidos: obtenidos === null ? null : obtenidos,
     fecha: formulario.fecha === '' ? null : formulario.fecha,
   };
+}
+
+/** Si una evaluación todavía no tiene resultado. */
+export function esPendiente(evaluacion) {
+  return typeof evaluacion?.obtenidos !== 'number';
+}
+
+/** Evaluaciones que todavía no tienen resultado. */
+export function evaluacionesPendientes(evaluaciones = []) {
+  return evaluaciones.filter(esPendiente);
 }
 
 /**
@@ -163,14 +176,30 @@ export function puntosPlantilla(plantilla) {
   return parciales + final + otros;
 }
 
-/** Suma de los puntos ya obtenidos en las evaluaciones registradas. */
+/** Suma de los puntos ya obtenidos; las evaluaciones pendientes no cuentan. */
 export function puntosAsegurados(evaluaciones = []) {
-  return evaluaciones.reduce((total, evaluacion) => total + evaluacion.obtenidos, 0);
+  return evaluaciones.reduce(
+    (total, evaluacion) =>
+      typeof evaluacion.obtenidos === 'number' ? total + evaluacion.obtenidos : total,
+    0,
+  );
 }
 
-/** Suma de los puntos posibles de las evaluaciones ya registradas. */
+/** Suma de los puntos posibles ya evaluados; las pendientes no cuentan. */
 export function puntosEvaluados(evaluaciones = []) {
-  return evaluaciones.reduce((total, evaluacion) => total + evaluacion.posibles, 0);
+  return evaluaciones.reduce(
+    (total, evaluacion) =>
+      typeof evaluacion.obtenidos === 'number' ? total + evaluacion.posibles : total,
+    0,
+  );
+}
+
+/** Suma de los puntos posibles que todavía están pendientes. */
+export function puntosPendientes(evaluaciones = []) {
+  return evaluacionesPendientes(evaluaciones).reduce(
+    (total, evaluacion) => total + evaluacion.posibles,
+    0,
+  );
 }
 
 /**
@@ -251,6 +280,7 @@ export function resumenMateria(plantilla, evaluaciones = [], objetivos = { a: 90
   const evaluados = puntosEvaluados(evaluaciones);
   const restantes = puntosRestantes(plantilla, evaluaciones);
   const nota = notaActual(asegurados, evaluados);
+  const pendientes = evaluacionesPendientes(evaluaciones);
   const porObjetivo = Object.fromEntries(
     Object.entries(objetivos).map(([clave, objetivo]) => [
       clave,
@@ -267,6 +297,8 @@ export function resumenMateria(plantilla, evaluaciones = [], objetivos = { a: 90
     restantes,
     techo: techo(asegurados, restantes),
     nota,
+    pendientes: pendientes.length,
+    puntosPendientes: puntosPendientes(evaluaciones),
     objetivos: porObjetivo,
   };
 }

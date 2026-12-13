@@ -121,6 +121,19 @@ describe('Perfil: pasantía', () => {
   });
 });
 
+describe('Perfil: apariencia', () => {
+  it('cambia el tema y lo persiste en el expediente', async () => {
+    const { almacen, usuario } = montar();
+
+    await usuario.click(screen.getByLabelText('Claro'));
+
+    expect(screen.getByLabelText('Claro').checked).toBe(true);
+    await waitFor(() =>
+      expect(JSON.parse(almacen.getItem(CLAVE)).configuracion.tema).toBe('claro'),
+    );
+  });
+});
+
 describe('Perfil: exportar e importar', () => {
   let blobDescargado;
   let enlaceDescargado;

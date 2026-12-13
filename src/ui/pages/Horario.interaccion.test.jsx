@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { StrictMode } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ExpedienteProvider } from '../../state/ExpedienteProvider.jsx';
 import { CLAVE } from '../../storage/almacen.js';
@@ -85,6 +85,41 @@ describe('página de horario', () => {
     expect(screen.getByRole('button', { name: 'Exportar a Google Calendar' }).disabled).toBe(false);
   });
 
+  it('importa un horario pegado como una sección de la materia', async () => {
+    const { almacen, usuario } = montar([{ codigo: 'TDS-001', estado: 'en curso' }]);
+
+    await usuario.selectOptions(screen.getByLabelText('Materia'), 'TDS-001');
+    fireEvent.change(screen.getByLabelText('Horario pegado'), {
+      target: { value: 'Lunes 08:00-09:30\nMiércoles 10:00-11:30' },
+    });
+    await usuario.click(screen.getByRole('button', { name: 'Importar sección' }));
+
+    expect(await screen.findByText(/Se agregó una sección de/)).toBeTruthy();
+    expect(screen.getByText('Lunes · 08:00–09:30')).toBeTruthy();
+    expect(screen.getByText('Miércoles · 10:00–11:30')).toBeTruthy();
+    await waitFor(() => {
+      const guardada = JSON.parse(almacen.getItem(CLAVE)).materiasCursadas[0].secciones[0];
+      expect(guardada.modalidad).toBe('presencial');
+      expect(guardada.horarios).toEqual([
+        { dia: 1, inicio: '08:00', fin: '09:30' },
+        { dia: 3, inicio: '10:00', fin: '11:30' },
+      ]);
+    });
+  });
+
+  it('no importa un horario que no puede leer', async () => {
+    const { almacen, usuario } = montar([{ codigo: 'TDS-001', estado: 'en curso' }]);
+
+    await usuario.selectOptions(screen.getByLabelText('Materia'), 'TDS-001');
+    fireEvent.change(screen.getByLabelText('Horario pegado'), {
+      target: { value: 'Lunes sin hora' },
+    });
+    await usuario.click(screen.getByRole('button', { name: 'Importar sección' }));
+
+    expect(screen.getByText(/no reconozco una hora/)).toBeTruthy();
+    expect(JSON.parse(almacen.getItem(CLAVE)).materiasCursadas[0].secciones ?? []).toEqual([]);
+  });
+
   it('avisa de los choques entre las secciones elegidas', () => {
     montar([
       {
@@ -154,5 +189,44 @@ describe('página de horario', () => {
     expect(descargarHorario).toHaveBeenCalledTimes(1);
     expect(descargarHorario.mock.calls[0][0]).toContain('BEGIN:VCALENDAR');
     expect(screen.getByText(/Calendario descargado/)).toBeTruthy();
+  });
+
+  it('muestra la próxima evaluación pendiente y la incluye en el calendario', async () => {
+    const futura = new Date();
+    futura.setDate(futura.getDate() + 5);
+    const fecha = `${futura.getFullYear()}-${String(futura.getMonth() + 1).padStart(2, '0')}-${String(
+      futura.getDate(),
+    ).padStart(2, '0')}`;
+
+    const { usuario } = montar([
+      {
+        codigo: 'TDS-001',
+        estado: 'en curso',
+        evaluaciones: [
+          {
+            id: 'e1',
+            periodo: 1,
+            tipo: 'parcial',
+            nombre: 'Parcial 1',
+            fecha,
+            posibles: 30,
+            obtenidos: null,
+          },
+        ],
+      },
+    ]);
+
+    expect(
+      screen.getByRole('heading', {
+        name: /Parcial 1 · Introducción a la elaboración de Algoritmos/,
+      }),
+    ).toBeTruthy();
+    expect(screen.getAllByText(/Parcial 1/).length).toBeGreaterThan(0);
+
+    await usuario.click(screen.getByRole('button', { name: 'Exportar a Google Calendar' }));
+
+    expect(descargarHorario).toHaveBeenCalledTimes(1);
+    expect(descargarHorario.mock.calls[0][0]).toContain('BEGIN:VALARM');
+    expect(descargarHorario.mock.calls[0][0]).toContain('TRIGGER:-P1D');
   });
 });

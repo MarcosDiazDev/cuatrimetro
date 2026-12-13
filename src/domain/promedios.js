@@ -7,7 +7,7 @@
 import { estadoLlevaNota } from './cursada.js';
 import { escalaLetra } from './escala.js';
 import { notaDeMateria } from './notas.js';
-import { ESTADOS, indicePorCodigo } from './pensum.js';
+import { ESTADOS, indicePorCodigo, resumenCreditos } from './pensum.js';
 
 /** Promedio por debajo del cual un cuatrimestre genera un notify. */
 export const UMBRAL_NOTIFY = 88;
@@ -33,14 +33,15 @@ function acumular(materias, valorDe) {
  * que no tienen nota y las de 0 créditos no cuentan.
  * @param {object[]} cursadas
  * @param {object[]} materias pensum
+ * @param {{ incluirEnCurso?: boolean }} [opciones] si es false, solo cuenta lo cerrado
  * @returns {Array<{ codigo: string, cuatrimestre: string, creditos: number, nota: number, enCurso: boolean }>}
  */
-export function materiasCalificadas(cursadas = [], materias = []) {
+export function materiasCalificadas(cursadas = [], materias = [], { incluirEnCurso = true } = {}) {
   const indice = indicePorCodigo(materias);
   return cursadas
     .filter((cursada) => {
       if (estadoLlevaNota(cursada.estado)) return typeof cursada.notaFinal === 'number';
-      return cursada.estado === ESTADOS.EN_CURSO;
+      return incluirEnCurso && cursada.estado === ESTADOS.EN_CURSO;
     })
     .map((cursada) => ({
       codigo: cursada.codigo,
@@ -184,10 +185,11 @@ export function resumenNotify(resumenes = [], { maximo = MAXIMO_NOTIFY } = {}) {
  * Promedio y GPA acumulados de toda la carrera.
  * @param {object[]} cursadas
  * @param {object[]} materias pensum
+ * @param {{ incluirEnCurso?: boolean }} [opciones]
  * @returns {{ creditos: number, puntos: number, sumaNotas: number, promedio: number | null, gpa: number | null }}
  */
-export function resumenAcumulado(cursadas = [], materias = []) {
-  const calificadas = materiasCalificadas(cursadas, materias);
+export function resumenAcumulado(cursadas = [], materias = [], opciones = {}) {
+  const calificadas = materiasCalificadas(cursadas, materias, opciones);
   return {
     creditos: calificadas.reduce((total, materia) => total + materia.creditos, 0),
     puntos: puntosGpa(calificadas),
@@ -205,9 +207,12 @@ export function resumenAcumulado(cursadas = [], materias = []) {
  */
 export function resumenPromedios(cursadas = [], materias = [], opciones = {}) {
   const porCuatrimestre = resumenCuatrimestres(cursadas, materias, opciones);
+  const creditos = resumenCreditos(cursadas, materias);
   return {
     porCuatrimestre,
     acumulado: resumenAcumulado(cursadas, materias),
+    acumuladoFinal: resumenAcumulado(cursadas, materias, { incluirEnCurso: false }),
+    creditosRestantes: creditos.total - creditos.aprobados,
     notificaciones: resumenNotify(porCuatrimestre, opciones),
   };
 }
