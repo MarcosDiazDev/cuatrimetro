@@ -21,6 +21,7 @@
 
   --aprobada: #22c55e;
   --en-curso: #22d3ee;
+  --disponible: #60a5fa;
   --reprobada: #ef4444;
   --retirada: #f97316;
   --amarillo: #eab308;
@@ -31,6 +32,7 @@
   --radio: 14px;
   --radio-chico: 10px;
   --sombra: 0 18px 40px -24px rgba(0, 0, 0, 0.8);
+  --degradado-cabecera: linear-gradient(180deg, var(--superficie), var(--fondo));
 
   --fuente: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
@@ -39,14 +41,14 @@
 :root[data-tema='claro'] {
   color-scheme: light;
 
-  --fondo: #f5f4fb;
-  --superficie: #ffffff;
-  --superficie-alta: #f0eef9;
-  --borde: #ddd8ee;
-  --borde-fuerte: #c7bfe0;
+  --fondo: #ece8f5;
+  --superficie: #fbfaff;
+  --superficie-alta: #f2eef9;
+  --borde: #d5cee6;
+  --borde-fuerte: #b8add2;
 
   --texto: #1c1830;
-  --texto-suave: #625c7a;
+  --texto-suave: #5b5472;
 
   --marca: #6d28d9;
   --marca-clara: #7c3aed;
@@ -54,6 +56,7 @@
 
   --aprobada: #15803d;
   --en-curso: #0e7490;
+  --disponible: #1d4ed8;
   --reprobada: #dc2626;
   --retirada: #c2410c;
   --amarillo: #a16207;
@@ -61,5 +64,5 @@
   --cursada: #7c3aed;
   --error: #be123c;
 
-  --sombra: 0 18px 40px -24px rgba(28, 24, 48, 0.28);
+  --sombra: 0 18px 40px -24px rgba(28, 24, 48, 0.35);
 }

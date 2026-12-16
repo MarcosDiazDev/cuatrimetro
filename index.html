@@ -17,6 +17,7 @@
         const guardado = JSON.parse(localStorage.getItem('cuatrimetro:expediente') ?? 'null');
         if (guardado?.configuracion?.tema === 'claro') {
           document.documentElement.dataset.tema = 'claro';
+          document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#ece8f5');
         }
       } catch {
         // Sin expediente legible: se queda el tema oscuro.

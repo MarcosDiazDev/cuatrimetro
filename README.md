@@ -26,7 +26,7 @@ React 19, Vite, JavaScript, CSS Modules, Vitest, Testing Library, ESLint y Prett
 
 ## Calidad y pruebas
 
-- **360 pruebas** en 25 archivos: cálculos, almacenamiento e interacción con la interfaz.
+- **362 pruebas** en 25 archivos: cálculos, almacenamiento e interacción con la interfaz.
 - La lógica de negocio vive en funciones puras (`src/domain/`), separada de la interfaz.
 - GitHub Actions revisa el código, ejecuta las pruebas y compila en cada push.
 

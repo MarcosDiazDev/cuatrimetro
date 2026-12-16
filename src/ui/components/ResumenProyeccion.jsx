@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import {
   asistente,
   CARGAS,
@@ -20,6 +20,10 @@ const VISTAS = [
 ];
 
 const ETIQUETAS_CARGA = { baja: 'Baja', media: 'Media', alta: 'Alta' };
+
+const ZOOM_MIN = 1;
+const ZOOM_MAX = 2.5;
+const ZOOM_PASO = 0.25;
 
 /** Formatea un número a n decimales, o "—" si no hay dato. */
 function fmt(valor, decimales = 0) {
@@ -83,6 +87,9 @@ export function ResumenProyeccion({
   const [vista, setVista] = useState('disponibles');
   const [cargaMaxima, setCargaMaxima] = useState(CARGAS.media);
   const [modo, setModo] = useState('avance');
+  const [zoomMapa, setZoomMapa] = useState(ZOOM_MIN);
+  const mapaScrollRef = useRef(null);
+  const zoomAnteriorRef = useRef(ZOOM_MIN);
 
   const avance = progreso(cursadas, materias, {
     horasPasantia,
@@ -103,7 +110,7 @@ export function ResumenProyeccion({
   const columnas = mapa.nodos.length === 0 ? 0 : Math.max(...mapa.nodos.map((n) => n.col), 0) + 1;
   const filas = mapa.nodos.length === 0 ? 0 : Math.max(...mapa.nodos.map((n) => n.fila), 0) + 1;
   const NODO_ANCHO = 108;
-  const NODO_ALTO = 28;
+  const NODO_ALTO = 30;
   const PASO_X = 140;
   const PASO_Y = 40;
   const MARGEN_X = 10;
@@ -119,6 +126,36 @@ export function ResumenProyeccion({
       },
     ]),
   );
+
+  useLayoutEffect(() => {
+    const contenedor = mapaScrollRef.current;
+    if (!contenedor) return;
+
+    const proporcion = zoomMapa / zoomAnteriorRef.current;
+    const centroX = contenedor.scrollLeft + contenedor.clientWidth / 2;
+    const centroY = contenedor.scrollTop + contenedor.clientHeight / 2;
+
+    contenedor.scrollLeft = centroX * proporcion - contenedor.clientWidth / 2;
+    contenedor.scrollTop = centroY * proporcion - contenedor.clientHeight / 2;
+    zoomAnteriorRef.current = zoomMapa;
+  }, [zoomMapa]);
+
+  const cambiarZoom = (delta) => {
+    setZoomMapa((actual) => {
+      const siguiente = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, actual + delta));
+      return Number(siguiente.toFixed(2));
+    });
+  };
+
+  const restablecerZoom = () => {
+    zoomAnteriorRef.current = ZOOM_MIN;
+    setZoomMapa(ZOOM_MIN);
+    const contenedor = mapaScrollRef.current;
+    if (contenedor) {
+      contenedor.scrollLeft = 0;
+      contenedor.scrollTop = 0;
+    }
+  };
 
   const creditosPlanA = seleccion.planA.reduce((s, i) => s + i.materia.creditos, 0);
   const sinCalificadas = cursadas.length === 0;
@@ -247,9 +284,47 @@ export function ResumenProyeccion({
             <p className={estilos.ayuda}>
               Cada columna es un cuatrimestre del pensum y cada flecha, un prerrequisito.
             </p>
-            <div className={estilos.mapaScroll}>
+            <div className={estilos.mapaBarra} role="group" aria-label="Zoom del mapa">
+              <button
+                type="button"
+                className={estilos.mapaZoomBoton}
+                onClick={() => cambiarZoom(-ZOOM_PASO)}
+                disabled={zoomMapa <= ZOOM_MIN}
+                aria-label="Alejar mapa"
+                aria-controls="proy-mapa"
+              >
+                −
+              </button>
+              <output className={estilos.mapaZoomValor} aria-live="polite">
+                {Math.round(zoomMapa * 100)}%
+              </output>
+              <button
+                type="button"
+                className={estilos.mapaZoomBoton}
+                onClick={() => cambiarZoom(ZOOM_PASO)}
+                disabled={zoomMapa >= ZOOM_MAX}
+                aria-label="Acercar mapa"
+                aria-controls="proy-mapa"
+              >
+                +
+              </button>
+              <button
+                type="button"
+                className={estilos.mapaZoomAjustar}
+                onClick={restablecerZoom}
+                aria-controls="proy-mapa"
+              >
+                Ajustar
+              </button>
+            </div>
+            <div className={estilos.mapaScroll} ref={mapaScrollRef}>
               <svg
+                id="proy-mapa"
                 className={estilos.mapa}
+                style={{
+                  width: `${zoomMapa * 100}%`,
+                  minWidth: `${640 * zoomMapa}px`,
+                }}
                 viewBox={`0 0 ${anchoMapa} ${altoMapa}`}
                 role="img"
                 aria-label="Grafo de prerrequisitos del pensum"
@@ -257,16 +332,29 @@ export function ResumenProyeccion({
                 <defs>
                   <marker
                     id="proy-flecha"
-                    viewBox="0 0 8 8"
-                    refX="7"
-                    refY="4"
-                    markerWidth="6"
-                    markerHeight="6"
+                    viewBox="0 0 10 10"
+                    refX="9"
+                    refY="5"
+                    markerWidth="8"
+                    markerHeight="8"
+                    markerUnits="userSpaceOnUse"
                     orient="auto"
                   >
-                    <path d="M0,0 L8,4 L0,8 Z" className={estilos.flechaCabeza} />
+                    <path d="M0,0 L10,5 L0,10 Z" className={estilos.flechaCabeza} />
                   </marker>
                 </defs>
+                {Array.from({ length: columnas }, (_, col) => (
+                  <text
+                    key={`columna-${col}`}
+                    x={MARGEN_X + col * PASO_X + NODO_ANCHO / 2}
+                    y={14}
+                    textAnchor="middle"
+                    className={estilos.columnaTexto}
+                    aria-hidden="true"
+                  >
+                    C{col + 1}
+                  </text>
+                ))}
                 {mapa.aristas.map(({ desde, hasta }) => {
                   const origen = posiciones.get(desde);
                   const destino = posiciones.get(hasta);
@@ -280,6 +368,7 @@ export function ResumenProyeccion({
                       y2={destino.y + NODO_ALTO / 2}
                       className={estilos.arista}
                       markerEnd="url(#proy-flecha)"
+                      vectorEffect="non-scaling-stroke"
                     />
                   );
                 })}
@@ -299,7 +388,7 @@ export function ResumenProyeccion({
                       />
                       <text
                         x={posicion.x + NODO_ANCHO / 2}
-                        y={posicion.y + NODO_ALTO / 2 + 3}
+                        y={posicion.y + NODO_ALTO / 2 + 4}
                         textAnchor="middle"
                         className={estilos.nodoTexto}
                       >

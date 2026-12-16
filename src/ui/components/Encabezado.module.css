@@ -6,7 +6,7 @@
   justify-content: space-between;
   padding: 14px 20px;
   border-bottom: 1px solid var(--borde);
-  background: linear-gradient(180deg, var(--superficie), rgba(20, 20, 31, 0.55));
+  background: var(--degradado-cabecera);
 }
 
 .titulo {
