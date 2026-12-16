@@ -103,6 +103,52 @@ describe('ResumenProyeccion: ruta crítica y mapa', () => {
     expect(screen.getByLabelText('Leyenda del mapa')).toBeTruthy();
     expect(screen.getByText('Disponible')).toBeTruthy();
     expect(screen.getByText('Bloqueada')).toBeTruthy();
+    expect(screen.getByText('C1')).toBeTruthy();
+  });
+
+  it('permite acercar, alejar y restablecer el zoom del mapa', async () => {
+    const { usuario } = montar();
+
+    await usuario.click(screen.getByRole('button', { name: 'Mapa' }));
+
+    const mapa = screen.getByRole('img', { name: 'Grafo de prerrequisitos del pensum' });
+    expect(mapa.style.width).toBe('100%');
+
+    await usuario.click(screen.getByRole('button', { name: 'Acercar mapa' }));
+    expect(screen.getByText('125%')).toBeTruthy();
+    expect(mapa.style.width).toBe('125%');
+
+    await usuario.click(screen.getByRole('button', { name: 'Alejar mapa' }));
+    expect(screen.getByText('100%')).toBeTruthy();
+    expect(mapa.style.width).toBe('100%');
+
+    await usuario.click(screen.getByRole('button', { name: 'Acercar mapa' }));
+    await usuario.click(screen.getByRole('button', { name: 'Ajustar' }));
+    expect(screen.getByText('100%')).toBeTruthy();
+    expect(mapa.style.width).toBe('100%');
+  });
+
+  it('limita el zoom y deshabilita los controles en los extremos', async () => {
+    const { usuario } = montar();
+
+    await usuario.click(screen.getByRole('button', { name: 'Mapa' }));
+
+    const alejar = screen.getByRole('button', { name: 'Alejar mapa' });
+    expect(alejar.disabled).toBe(true);
+
+    for (let i = 0; i < 6; i += 1) {
+      await usuario.click(screen.getByRole('button', { name: 'Acercar mapa' }));
+    }
+
+    expect(screen.getByText('250%')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Acercar mapa' }).disabled).toBe(true);
+
+    for (let i = 0; i < 6; i += 1) {
+      await usuario.click(screen.getByRole('button', { name: 'Alejar mapa' }));
+    }
+
+    expect(screen.getByText('100%')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Alejar mapa' }).disabled).toBe(true);
   });
 });
 

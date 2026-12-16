@@ -40,7 +40,7 @@ function App() {
     document.documentElement.dataset.tema = tema;
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', tema === 'claro' ? '#f5f4fb' : '#0b0b12');
+      ?.setAttribute('content', tema === 'claro' ? '#ece8f5' : '#0b0b12');
   }, [tema]);
 
   useEffect(() => {

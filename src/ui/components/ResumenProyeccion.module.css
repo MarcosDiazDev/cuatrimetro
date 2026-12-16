@@ -305,8 +305,65 @@
 }
 
 /* ── Mapa ─────────────────────────────────────────────────── */
+.mapaBarra {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+
+.mapaZoomBoton,
+.mapaZoomAjustar {
+  height: 30px;
+  border: 1px solid var(--borde-fuerte);
+  border-radius: 8px;
+  background: var(--superficie-alta);
+  color: var(--texto);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mapaZoomBoton {
+  min-width: 32px;
+  padding: 0;
+  font-size: 17px;
+  line-height: 1;
+}
+
+.mapaZoomAjustar {
+  padding: 0 10px;
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+.mapaZoomBoton:hover:not(:disabled),
+.mapaZoomAjustar:hover {
+  border-color: var(--texto-suave);
+}
+
+.mapaZoomBoton:focus-visible,
+.mapaZoomAjustar:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+
+.mapaZoomBoton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.mapaZoomValor {
+  min-width: 42px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
 .mapaScroll {
-  overflow-x: auto;
+  overflow: auto;
+  max-height: min(72vh, 680px);
+  overscroll-behavior: contain;
   border: 1px solid var(--borde);
   border-radius: var(--radio-chico);
   background: var(--fondo);
@@ -319,18 +376,26 @@
   height: auto;
 }
 
+.columnaTexto {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  fill: var(--texto-suave);
+}
+
 .arista {
-  stroke: var(--borde-fuerte);
-  stroke-width: 1;
+  stroke: var(--texto-suave);
+  stroke-width: 1.5;
+  opacity: 0.8;
 }
 
 .flechaCabeza {
-  fill: var(--borde-fuerte);
+  fill: var(--texto-suave);
 }
 
 .nodo {
   stroke: var(--borde-fuerte);
-  stroke-width: 1;
+  stroke-width: 1.2;
   fill: var(--superficie-alta);
 }
 
@@ -345,13 +410,14 @@
 }
 
 .nodo[data-estado='disponible'] {
-  fill: color-mix(in srgb, var(--acento) 22%, var(--superficie-alta));
-  stroke: var(--acento);
+  fill: color-mix(in srgb, var(--disponible) 24%, var(--superficie-alta));
+  stroke: var(--disponible);
 }
 
 .nodoTexto {
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 11px;
+  font-weight: 500;
   fill: var(--texto);
 }
 
@@ -388,8 +454,8 @@
 }
 
 .leyenda li[data-estado='disponible']::before {
-  background: var(--acento);
-  border-color: var(--acento);
+  background: var(--disponible);
+  border-color: var(--disponible);
 }
 
 .leyenda li[data-estado='pendiente']::before {

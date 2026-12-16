@@ -1,4 +1,4 @@
-const CACHE = 'cuatrimetro-v1';
+const CACHE = 'cuatrimetro-v1.0.1';
 const SHELL = ['/index.html', '/manifest.webmanifest', '/favicon.svg'];
 
 async function precachear() {
